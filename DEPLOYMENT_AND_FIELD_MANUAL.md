@@ -13,8 +13,8 @@ ChidFlow and the ServerWatch invariant engine operate in three deployment topolo
  (MacBooks, Mobile, Linux)       (CrewAI, LangGraph, Claude)     (Postgres, Kafka, Stripe API)
          │                                 │                                    │
          ▼                                 ▼                                    ▼
-   [ Edge Daemon ]               [ ChidFlow SDK / Proxy ]            [ eBPF Socket Guard ]
-  (TPM / Enclave Invariant)       (Dynamic Min-Cut Checkpoint)        (Port 5432 / KMS Invariant)
+   [ Edge Daemon ]               [ ChidFlow SDK / Proxy ]            [ Simulated socket check ]
+  (in-process device secret)      (Dynamic Min-Cut Checkpoint)        (roadmap: real eBPF; not in this repo)
          │                                 │                                    │
          └─────────────────────────────────┼────────────────────────────────────┘
                                            ▼
@@ -62,15 +62,11 @@ docker compose up -d
 - **Clearinghouse Gateway**: `http://localhost:8443`
 - **MCP Proxy**: `http://localhost:8080`
 
-### Option B: Kubernetes DaemonSet (eBPF Kernel Protection)
-Deploy the eBPF kernel invariant sensor across every node in your production cluster:
+### Option B: Kubernetes DaemonSet (roadmap sketch, not a kernel sensor)
+`deploy/k8s-daemonset.yaml` describes a privileged DaemonSet for a future sensor. This repository does not contain BPF bytecode, and applying the manifest does not install kernel enforcement.
 ```bash
-kubectl apply -f deploy/k8s-daemonset.yaml
-```
-
-Inspect sensor health and dropped packets:
-```bash
-kubectl logs -n chidflow-system -l app=serverwatch-ebpf -f
+# Do not treat this as a working eBPF deployment.
+# kubectl apply -f deploy/k8s-daemonset.yaml
 ```
 
 ---
@@ -150,7 +146,7 @@ curl -X POST http://localhost:8443/v1/clearing/verify \
 When presenting to enterprise CTOs, SRE directors, or fintech architects, run the live demonstration suite:
 
 ```bash
-# 1. Show the 10-vector Transitive Prompt-Injection benchmark vs NVIDIA OpenShell
+# 1. Run the ten scripted TPIC sequences (PolicyEngine only; no other product is scored)
 chid tpic
 
 # 2. Demonstrate closed-loop incident self-healing with zero blast-radius violations

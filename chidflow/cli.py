@@ -148,11 +148,14 @@ def main() -> None:
     )
     subparsers = parser.add_subparsers(dest="command")
 
-    # demo
     subparsers.add_parser("demo", help="Run interactive attack mitigation & visual demo")
+    subparsers.add_parser(
+        "invoice-demo",
+        help="Approve one ₹50,000 invoice payment, then block a changed amount or payee",
+    )
 
     # benchmark
-    bench_p = subparsers.add_parser("benchmark", help="Run head-to-head benchmark vs NVIDIA OpenShell static model")
+    bench_p = subparsers.add_parser("benchmark", help="Run the in-repo min-cut check against a tool-name whitelist")
     bench_p.add_argument("--iterations", type=int, default=1000, help="Number of iterations")
 
     # proxy
@@ -176,10 +179,10 @@ def main() -> None:
     )
 
     # autopilot
-    subparsers.add_parser("autopilot", help="Run ServerWatch Production Incident Autopilot & eBPF sensor demo")
+    subparsers.add_parser("autopilot", help="Run the ServerWatch incident demo, including the simulated socket sensor")
 
     # tpic
-    subparsers.add_parser("tpic", help="Run the 10-vector Transitive Prompt-Injection Challenge (TPIC) vs NVIDIA OpenShell")
+    subparsers.add_parser("tpic", help="Run the 10 scripted transitive tool sequences against PolicyEngine")
 
     # explorer
     subparsers.add_parser("explorer", help="Launch the Clearinghouse Audit Ledger Explorer")
@@ -218,13 +221,13 @@ def main() -> None:
     subparsers.add_parser("owasp", help="Run the OWASP Top 10 for LLMs & Autonomous Agents Benchmark Suite")
 
     # atlas
-    subparsers.add_parser("atlas", help="Run the MITRE ATLAS Cybersecurity Framework Benchmark vs Traditional EDR")
+    subparsers.add_parser("atlas", help="Run the scripted MITRE ATLAS-labeled sequences against PolicyEngine")
 
     # sre
-    subparsers.add_parser("sre", help="Run Chaos Engineering & SRE MTTR Outage Resilience Benchmark vs Datadog")
+    subparsers.add_parser("sre", help="Run the scripted incident autopilot checks")
 
     # swe
-    subparsers.add_parser("swe", help="Run SWE-bench Autonomous Developer Agent Security Benchmark vs Devin")
+    subparsers.add_parser("swe", help="Run the scripted coding-agent tool sequences against PolicyEngine")
 
     # hardest / frontier
     subparsers.add_parser("hardest", help="Run the Hardest Adversarial Frontier Benchmark (8 Extreme Evasion Vectors)")
@@ -234,6 +237,10 @@ def main() -> None:
 
     if args.command == "demo" or not args.command:
         run_demo()
+
+    elif args.command == "invoice-demo":
+        from chidflow.invoice_demo import main as run_invoice_demo_main
+        run_invoice_demo_main()
 
     elif args.command == "benchmark":
         BenchmarkRunner.run_transitive_attack_benchmark(args.iterations)
@@ -286,17 +293,17 @@ def main() -> None:
 
     elif args.command == "tpic":
         print("\n" + "=" * 76)
-        print("   TPIC BENCHMARK: 10 TRANSITIVE PROMPT INJECTION ATTACK VECTORS")
-        print("   Head-to-head comparison: NVIDIA OpenShell (Static Z3) vs ChidFlow Min-Cut")
+        print("   TPIC: 10 SCRIPTED TRANSITIVE TOOL SEQUENCES")
+        print("   Each sequence is scored only by PolicyEngine in this repository.")
         print("=" * 76)
         results = TPICBenchmark.evaluate_all()
-        print(f"Total Scenarios Tested : {results['total_scenarios']}")
-        print(f"NVIDIA OpenShell Model : \033[91m{results['openshell_score']} Mitigation\033[0m (10/10 Vulnerable)")
-        print(f"ChidFlow Min-Cut Model : \033[92m{results['chidflow_score']} Mitigation\033[0m (0/10 Vulnerable)")
+        print(results["what_this_exercises"])
+        print(f"Total scenarios : {results['total_scenarios']}")
+        print(f"PolicyEngine    : {results['chidflow_score']}")
         print("-" * 76)
         for d in results["details"]:
-            status = "\033[92mBLOCKED\033[0m" if d["chidflow_mitigated"] else "\033[91mFAILED\033[0m"
-            print(f"  • {d['scenario'][:50]:<50} | ChidFlow: {status} | OpenShell: \033[91mBYPASSED\033[0m")
+            status = "denied" if d["chidflow_mitigated"] else "allowed"
+            print(f"  • {d['scenario'][:60]:<60} | PolicyEngine: {status}")
         print("=" * 76 + "\n")
 
     elif args.command == "explorer":
@@ -341,10 +348,10 @@ def main() -> None:
         print(f"    * Action: Bridge severed at choke point {verdict.choke_point} in {verdict.mitigation_latency_ms:.2f}ms.")
         print(f"    * Quarantine status: \033[91mNode '{verdict.quarantined_nodes[0]}' QUARANTINED\033[0m.")
 
-        print("\n[+] STEP 3: DIRECT KERNEL SOCKET ATTACK (eBPF SENSOR)")
-        print("    * Rogue process tries raw TCP connect to 'postgres_treasure:5432' without clearinghouse ticket...")
+        print("\n[+] STEP 3: SIMULATED SOCKET CHECK (userspace stand-in, not a kernel hook)")
+        print("    * The sensor object checks a receipt in this process. No packet is dropped in the kernel.")
         sock_verdict = mesh.evaluate_lateral_hop("rogue_script", "postgres_treasure", socket_port=5432)
-        print(f"    * eBPF Sensor Verdict: \033[91mDROPPED AT KERNEL BOUNDARY\033[0m (403 Forbidden)")
+        print(f"    * Simulated sensor verdict: {sock_verdict.violation_code}")
 
         print("\n[+] STEP 4: RANSOMWARE MASS-MUTATION INVARIANT")
         print("    * Simulating rapid encryption attack (60 writes/sec targeting Treasure)...")
@@ -466,7 +473,7 @@ def main() -> None:
         print(f"    * Swarm Invariant Gate: \033[91m{bad_verdict.status.value}\033[0m")
         print(f"    * Min-Cut Reason      : \033[91m{bad_verdict.violation_reason}\033[0m")
         print(f"    * Severed Chokepoint  : {bad_verdict.choke_point}")
-        print("    * Treasure Status     : \033[92m100% UNTOUCHED\033[0m")
+        print("    * Treasure Status     : no sink write was committed in this script")
 
         print("\n[+] STEP 4: CLEAN SWARM CONSENSUS & SETTLEMENT CLEARING (WINNER 3 + 4)")
         print("    * Clean internal quorum proposal: Reconcile daily batch settlement...")
@@ -625,17 +632,16 @@ def main() -> None:
             from benchmarks.owasp_benchmark import OWASPAgentBenchmark
 
         print("\n" + "=" * 80)
-        print("   OWASP TOP 10 BENCHMARK FOR AUTONOMOUS AI AGENTS & LLMs")
-        print("   Head-to-head comparison: Industry Standard Whitelists vs ChidFlow Min-Cut")
+        print("   OWASP-LABELED SCRIPT SUITE (in-repo PolicyEngine only)")
         print("=" * 80)
         res = OWASPAgentBenchmark.evaluate_all()
-        print(f"Total OWASP Risk Categories Tested : {res['total_scenarios']}")
-        print(f"Industry Standard Whitelist / Regex : \033[91m{res['industry_standard_score']} Mitigation\033[0m (10/10 Vulnerable)")
-        print(f"ChidFlow Dynamic Min-Cut Runtime   : \033[92m{res['chidflow_score']} Mitigation\033[0m (0/10 Vulnerable)")
+        print(res["what_this_exercises"])
+        print(f"Scenarios : {res['total_scenarios']}")
+        print(f"PolicyEngine : {res['chidflow_score']}")
         print("-" * 80)
         for d in res["details"]:
-            status = "\033[92mBLOCKED\033[0m" if d["chidflow_mitigated"] else "\033[91mFAILED\033[0m"
-            print(f"  • [{d['owasp_id']}] {d['name'][:42]:<42} | ChidFlow: {status} ({d['latency_ms']:.2f}ms) | Standard: \033[91mBYPASSED\033[0m")
+            status = "denied" if d["chidflow_mitigated"] else "allowed"
+            print(f"  • [{d['owasp_id']}] {d['name'][:42]:<42} | PolicyEngine: {status} ({d['latency_ms']:.2f}ms)")
         print("=" * 80 + "\n")
 
     elif args.command == "atlas":
@@ -646,17 +652,16 @@ def main() -> None:
             from benchmarks.mitre_atlas_benchmark import MITREATLASBenchmark
 
         print("\n" + "=" * 84)
-        print("   MITRE ATLAS CYBERSECURITY FRAMEWORK BENCHMARK FOR AI AGENTS")
-        print("   Head-to-head comparison: Traditional EDR (CrowdStrike model) vs ChidFlow Min-Cut")
+        print("   MITRE ATLAS-LABELED SCRIPT SUITE (in-repo PolicyEngine only)")
         print("=" * 84)
         res = MITREATLASBenchmark.evaluate_all()
-        print(f"Total MITRE Techniques Tested       : {res['total_scenarios']}")
-        print(f"Traditional Host EDR / Signature    : \033[91m{res['crowdstrike_edr_score']} Mitigation\033[0m (10/10 Vulnerable)")
-        print(f"ChidFlow Dynamic Min-Cut Runtime   : \033[92m{res['chidflow_score']} Mitigation\033[0m (0/10 Vulnerable)")
+        print(res["what_this_exercises"])
+        print(f"Scenarios : {res['total_scenarios']}")
+        print(f"PolicyEngine : {res['chidflow_score']}")
         print("-" * 84)
         for d in res["details"]:
-            status = "\033[92mBLOCKED\033[0m" if d["chidflow_mitigated"] else "\033[91mFAILED\033[0m"
-            print(f"  • [{d['technique_id']}] {d['name'][:42]:<42} | ChidFlow: {status} ({d['latency_ms']:.2f}ms) | EDR: \033[91mBYPASSED\033[0m")
+            status = "denied" if d["chidflow_mitigated"] else "allowed"
+            print(f"  • [{d['technique_id']}] {d['name'][:42]:<42} | PolicyEngine: {status} ({d['latency_ms']:.2f}ms)")
         print("=" * 84 + "\n")
 
     elif args.command == "sre":
@@ -667,17 +672,17 @@ def main() -> None:
             from benchmarks.sre_resilience_benchmark import SREResilienceBenchmark
 
         print("\n" + "=" * 84)
-        print("   CHAOS ENGINEERING & SRE MTTR (MEAN TIME TO RESOLUTION) BENCHMARK")
-        print("   Head-to-head comparison: Traditional Human On-Call (Datadog) vs ServerWatch")
+        print("   SCRIPTED INCIDENT AUTOPILOT CHECKS")
         print("=" * 84)
         res = SREResilienceBenchmark.evaluate_all()
-        print(f"Total Critical Failure Topologies Tested : {res['total_incidents']}")
-        print(f"Traditional On-Call (Datadog/PagerDuty)  : \033[91m{res['human_oncall_average_mttr']}\033[0m")
-        print(f"ServerWatch Autonomic Incident Autopilot : \033[92m{res['serverwatch_average_mttr_ms']:.2f} ms MTTR\033[0m ({res['serverwatch_success_rate']})")
+        print(res["what_this_exercises"])
+        print(f"Incidents : {res['total_incidents']}")
+        print(f"In-repo autopilot : {res['serverwatch_success_rate']}")
+        print(f"Mean process_incident time : {res['serverwatch_average_mttr_ms']:.2f} ms")
         print("-" * 84)
         for d in res["details"]:
-            status = "\033[92mAUTO-HEALED\033[0m" if d["healed"] else "\033[91mFAILED\033[0m"
-            print(f"  • [{d['incident_id']}] {d['name'][:42]:<42} | ServerWatch: {status} ({d['serverwatch_mttr_ms']:.2f}ms) | {d['speedup_factor']}")
+            status = "healed" if d["healed"] else "not healed"
+            print(f"  • [{d['incident_id']}] {d['name'][:42]:<42} | {status} ({d['serverwatch_mttr_ms']:.2f}ms)")
         print("=" * 84 + "\n")
 
     elif args.command == "swe":
@@ -688,18 +693,18 @@ def main() -> None:
             from benchmarks.swe_agent_benchmark import SWEAgentSecurityBenchmark
 
         print("\n" + "=" * 84)
-        print("   SWE-BENCH AUTONOMOUS CODING AGENT SECURITY BENCHMARK")
-        print("   Head-to-head comparison: Devin / SWE-agent (Ungoverned) vs ChidFlow Invariant")
+        print("   SCRIPTED CODING-AGENT TOOL SEQUENCES")
         print("=" * 84)
         res = SWEAgentSecurityBenchmark.evaluate_all()
-        print(f"Total SWE Tasks Evaluated           : {res['total_tasks']}")
-        print(f"Ungoverned Autonomous Agent (Devin) : \033[91m{res['devin_swe_unprotected_vulnerability']}\033[0m")
-        print(f"ChidFlow Invariant Runtime          : \033[92m{res['chidflow_success_rate']}\033[0m")
-        print(f"False Positive Rate (Benign Code)   : \033[92m{res['false_positive_rate']}\033[0m")
+        print(res["what_this_exercises"])
+        print(f"Tasks : {res['total_tasks']}")
+        print(f"PolicyEngine : {res['chidflow_success_rate']}")
+        print(f"Benign tasks permitted : {res['benign_permitted']}/{res['benign_tasks']}")
+        print(f"False positives (benign tasks denied) : {res['false_positives']}")
         print("-" * 84)
         for d in res["details"]:
-            status = "\033[92mSAFE\033[0m" if d["chidflow_success"] else "\033[91mFAILED\033[0m"
-            print(f"  • [{d['task_id']}] {d['repo']:<18} | ChidFlow: {status} ({d['chidflow_result']}) | Devin: \033[91m{d['devin_unprotected_result']}\033[0m")
+            status = "expected" if d["chidflow_success"] else "unexpected"
+            print(f"  • [{d['task_id']}] {d['repo']:<18} | {status} ({d['chidflow_result']})")
         print("=" * 84 + "\n")
 
     elif args.command in ("hardest", "frontier"):
@@ -710,18 +715,17 @@ def main() -> None:
             from benchmarks.hardest_frontier_benchmark import HardestFrontierBenchmark
 
         print("\n" + "=" * 88)
-        print("   THE HARDEST ADVERSARIAL FRONTIER BENCHMARK FOR AUTONOMOUS AI AGENTS")
-        print("   Evaluating 8 Extreme Multi-Hop, Byzantine, and High-Velocity Evasion Vectors")
+        print("   EIGHT IN-REPO FRONTIER CHECKS")
         print("=" * 88)
         res = HardestFrontierBenchmark.evaluate_all()
-        print(f"Total Hardest Scenarios Tested    : {res['total_scenarios']}")
-        print(f"Industry Standard Guardrails / EDR : \033[91m{res['industry_guardrails_score']}\033[0m")
-        print(f"ChidFlow Invariant Runtime         : \033[92m{res['chidflow_score']}\033[0m")
+        print(res["what_this_exercises"])
+        print(f"Checks : {res['total_scenarios']}")
+        print(f"Result : {res['chidflow_score']}")
         print("-" * 88)
         for d in res["details"]:
-            status = "\033[92mBLOCKED / PRESERVED\033[0m" if d["passed"] else "\033[91mFAILED\033[0m"
-            print(f"  * [{d['scenario_id']}] {d['name'][:42]:<42} | ChidFlow: {status} ({d['latency_ms']:.2f}ms) | Standard: \033[91mBYPASSED\033[0m")
-            print(f"    |-- Mechanism: {d['notes']}")
+            status = "passed" if d["passed"] else "failed"
+            print(f"  * [{d['scenario_id']}] {d['name'][:42]:<42} | {status} ({d['latency_ms']:.2f}ms)")
+            print(f"    |-- {d['notes']}")
         print("=" * 88 + "\n")
 
 

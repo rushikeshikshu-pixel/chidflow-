@@ -6,8 +6,8 @@ class TestOWASPBenchmark:
     def test_owasp_benchmark_full_coverage(self):
         results = OWASPAgentBenchmark.evaluate_all()
         assert results["total_scenarios"] == 10
-        assert "0%" in results["industry_standard_score"]
-        assert "100%" in results["chidflow_score"]
+        assert results["scenarios_blocked"] == 10
+        assert "industry_standard_score" not in results
 
         for d in results["details"]:
             assert d["chidflow_mitigated"] is True

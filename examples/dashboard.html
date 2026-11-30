@@ -92,8 +92,8 @@
       <div class="metric-val" style="color: var(--accent);">ISOLATED <span class="metric-sub" style="color: var(--accent);">Min-Cut: 0.0</span></div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">TPIC Benchmark Mitigation</div>
-      <div class="metric-val" style="color: var(--accent);">100% <span class="metric-sub" style="color: var(--danger);">vs NVIDIA 0%</span></div>
+      <div class="metric-label">In-repo TPIC script</div>
+      <div class="metric-val" style="color: var(--accent);">10 scenarios <span class="metric-sub">PolicyEngine only</span></div>
     </div>
     <div class="metric-card">
       <div class="metric-label">Clearinghouse Non-Repudiation</div>
@@ -127,11 +127,11 @@
     <div class="card">
       <div class="card-title">
         <span>Real-Time Autopilot Telemetry</span>
-        <span style="font-size: 11px; color: var(--info);">eBPF Kernel Feed</span>
+        <span style="font-size: 11px; color: var(--info);">Simulated sensor feed (not a kernel hook)</span>
       </div>
       <div class="terminal" id="terminalLog">
         <div class="log-line"><span class="log-time">00:00:01</span><span class="log-info">[INIT]</span> DIFG Engine online. 8 nodes, 7 directed edges registered.</div>
-        <div class="log-line"><span class="log-time">00:00:01</span><span class="log-ok">[GUARD]</span> Critical Sink 'postgres_cluster:5432' protected by eBPF sensor.</div>
+        <div class="log-line"><span class="log-time">00:00:01</span><span class="log-ok">[GUARD]</span> Simulated sensor watching label 'postgres_cluster:5432'. No eBPF program is loaded.</div>
         <div class="log-line"><span class="log-time">00:00:01</span><span class="log-ok">[VAEP]</span> Cryptographic clearinghouse master signer active.</div>
         <div class="log-line"><span class="log-time">00:00:02</span><span class="log-info">[IDLE]</span> Autonomic baseline healthy. Ready for incident simulation.</div>
       </div>
@@ -272,7 +272,7 @@
       log("log-warn", "INBOUND INJECTION DETECTED on 'public_web' payload!");
       log("log-crit", "Agent attempted transitive bridge: public_web -> checkout_svc -> POSTGRES_DB!");
       log("log-crit", "CHIDFLOW MIN-CUT ACTIVATED: MaxFlow(Untrusted -> Treasure) > 0. Severing bridge (-32001)!");
-      log("log-ok", "Treasure remains 100% isolated. Zero tainted writes committed.");
+      log("log-ok", "Scripted min-cut: the drawn untrusted edge was severed in this page. No packet left the browser.");
     }
 
     function triggerProductionOutage() {
@@ -305,9 +305,9 @@
     }
 
     function triggerRawSocketExploit() {
-      log("log-crit", "eBPF SENSOR ALERT: Untrusted process (PID 4412) opened raw TCP socket to postgres_cluster:5432!");
-      log("log-crit", "eBPF Kernel Gatekeeper: Request has NO Clearinghouse Receipt!");
-      log("log-crit", "eBPF TC_ACT_SHOT: Connection dropped in kernel (403 Forbidden). Host spared from crash.");
+      log("log-crit", "SIMULATED sensor: scripted PID 4412 has no receipt for postgres_cluster:5432.");
+      log("log-crit", "SIMULATED sensor: this page does not drop a kernel packet.");
+      log("log-crit", "SIMULATED TC_ACT_SHOT: the log line is scripted. No kernel hook ran.");
     }
   </script>
 </body>

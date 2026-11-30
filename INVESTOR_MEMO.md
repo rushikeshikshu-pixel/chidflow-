@@ -16,8 +16,8 @@ In the 2020s and 2030s, **software is becoming autonomous.** By 2036, there will
 
 **The Fatal Bottleneck:**  
 Human beings cannot monitor 900 billion non-deterministic machines at 3:00 AM. 
-1. **Security Incumbents (CrowdStrike, NVIDIA OpenShell)** are trapped in Layer 3/4 hardware firewalls—blind to semantic prompt injection and multi-hop tool chaining.
-2. **Observability Incumbents (Datadog, Dynatrace)** are passive alarm clocks that charge millions for terabytes of noisy logs while human engineers drown in alert fatigue.
+1. This memo does not score any other security or observability product. The in-repo checks are described in section 3.
+2. Passive log products and prompt filters are a different shape of tool from a graph check. This repository does not measure them.
 
 **Our Discovery (The Secret):**  
 You do not need to police the infinite universe of natural language prompts ($O(\infty)$). You only need to mathematically isolate **the Treasure (the finite $O(1)$ critical sinks: production databases, payment rails, and credentials).**
@@ -46,32 +46,28 @@ By applying **Edmonds-Karp Dynamic Min-Cut Graph Theory ($\Phi_t = 0$)**, Chid T
     • Target: AI Engineers & Frameworks (MCP, LangGraph)        • Target: VPs of Engineering, SREs, CISOs
     • Value: "Stripe for Agent Tool Calls"                      • Value: "Self-Operating Production Runtime"
     • Prevents prompt injection & transitive exfiltration       • Drops MTTR from 60 minutes to 60 seconds
-    • Wedge: 30-second pip install / proxy sidecar              • Wedge: Lightweight eBPF daemon & causal RCA
+    • Wedge: 30-second pip install / proxy sidecar              • Wedge: scripted RCA demo; eBPF is roadmap only
 ```
 
 ---
 
-## 3. Product & Technology Status (100% Operational)
+## 3. What is implemented
 
 The core software is not a theoretical slide deck—it is a functional, tested, and verified platform:
 
-1. **The Dynamic Min-Cut Graph Engine:** Sub-millisecond Edmunds-Karp Max-Flow evaluation on directed information flow graphs (`chidflow/graph.py`).
-2. **Production Incident Autopilot:** Causal backwards BFS tracing, invariant safety check, and closed-loop recovery (`chidflow/autopilot.py`).
-3. **Crash-Proof eBPF Socket Guard:** In-kernel zero-trust gatekeeper dropping unauthenticated process connections to port 5432 with zero BSOD risk (`chidflow/runtime_sensor.py`).
-4. **Cryptographic Clearinghouse Engine:** Tamper-evident HMAC receipts providing legal and regulatory non-repudiation (`chidflow/proof.py`).
-5. **The TPIC Benchmark:** 10 real-world transitive attack scenarios proving **100% mitigation** by ChidFlow vs **0%** for NVIDIA OpenShell's static Z3 prover (`benchmarks/tpic_suite.py`).
-6. **Test Suite:** **23/23 unit and integration tests** passing in $0.26\text{s}$.
-7. **Interactive Visual Dashboard:** Zero-dependency, dark-mode mission control UI (`examples/dashboard.html`).
+1. **The Dynamic Min-Cut Graph Engine:** In-process Edmonds-Karp evaluation on a directed graph (`chidflow/graph.py`).
+2. **Incident autopilot demo:** Scripted causal walk, a safety check, and a closed-loop candidate (`chidflow/autopilot.py`).
+3. **Socket sensor:** `chidflow/runtime_sensor.py` is a userspace stand-in. It does not load eBPF and does not drop a kernel socket. Kernel enforcement is on the roadmap.
+4. **Cryptographic Clearinghouse Engine:** HMAC receipts (`chidflow/proof.py`). These are not a legal warranty.
+5. **The TPIC script:** Ten in-repo tool sequences in `benchmarks/tpic_suite.py`. The result is how many sink calls `PolicyEngine` denies. It does not score any other product.
+6. **Tests:** Run `python -m pytest -q` and read the count from that command. Do not treat an old count in this memo as current.
+7. **Dashboard:** `examples/dashboard.html` is a scripted page. Its kernel-drop lines are simulated.
 
 ---
 
-## 4. Head-to-Head Competitive Moat
+## 4. What this repository actually runs
 
-| Competitor | Their Approach | Why They Cannot Win | Chid Technologies Advantage |
-| :--- | :--- | :--- | :--- |
-| **NVIDIA OpenShell + Sentry** | $10,000 BlueField DPUs + Static Z3 YAML provers. | **Hardware is blind to semantics.** Hardware cannot tell that a web scrape tricked an agent into a wire transfer. | **Pure software; runs on AWS/Mac/Lambda in 30s. 100% mitigation on TPIC.** |
-| **Datadog / Dynatrace** | Passive observability; charge by gigabyte of log storage. | **Innovator's Dilemma:** If systems heal in 2ms, Datadog loses 80% of log ingestion revenue. | **Autonomic Closed-Loop:** Solves outages instead of generating alarms. |
-| **CrowdStrike / Palo Alto** | Monolithic kernel drivers; signature matching. | Inspects processes, not semantic API tool graphs. Heavy drivers cause catastrophic global BSOD outages. | **Lightweight eBPF socket gatekeeper; zero host crashes.** |
+The in-repo suites build a small flow graph and call `PolicyEngine.evaluate`. They do not run another company's product, and they do not justify a score against one. The socket check in `runtime_sensor.py` is a Python object. A kernel sensor is listed as later work in the roadmap below, and it is not in the tree.
 
 ---
 
@@ -83,7 +79,7 @@ The core software is not a theoretical slide deck—it is a functional, tested, 
 * **The Emerging Autonomous Agent Clearinghouse Market:** **\$100+ Billion** by 2035 as trillions of machine-to-machine tool calls require execution clearance.
 
 ### The Business Model
-1. **High-Velocity Developer Wedge (ChidFlow):** Free open-core proxy for MCP and LangGraph, converting to cloud clearinghouse tiers (\$0.001 per verified receipt).
+1. **Developer wedge (ChidFlow):** Source-available (BSL-1.1) proxy for MCP and LangGraph, with a paid clearinghouse tier described as a business goal, not a live meter in this repo.
 2. **Enterprise Production Autopilot (ServerWatch):** \$50k–\$250k Annual Contract Value (ACV) based on cluster scale, guaranteed on a contractually bound MTTR reduction SLA.
 
 ---
@@ -93,13 +89,13 @@ The core software is not a theoretical slide deck—it is a functional, tested, 
 ```
 PHASE 1: PILOT DEPLOYMENT & DEVELOPER MOMENTUM (Months 1–6)
   • Close 5 paid 14-day pilots with high-scale tech unicorns in Bengaluru (Swiggy, CRED, Razorpay).
-  • Open-source RFC-001 (VAEP) and seed 10,000+ developers using ChidFlow for MCP agent safety.
+  • Publish RFC-001 (VAEP) under the same BSL-1.1 terms as the rest of this tree.
   • Release the TPIC Benchmark publicly to establish Chid Technologies as the authority in agent security.
 
 PHASE 2: ENTERPRISE COMMERCIAL SCALE (Months 6–12)
   • Expand from Bengaluru to US enterprise accounts (Series B–D SaaS and Fintech).
   • Reach $1.2M ARR across 15 enterprise ServerWatch production contracts.
-  • Release the Native Rust/C compiled eBPF DaemonSet for high-frequency cloud deployments.
+  • Kernel socket enforcement (a native eBPF program) is roadmap work. It is not in this repository.
 
 PHASE 3: THE CLEARINGHOUSE STANDARD (Months 12–18)
   • Partner with upstream payment rails (Stripe, Visa) and database vendors to require VAEP receipts.
@@ -113,7 +109,7 @@ PHASE 3: THE CLEARINGHOUSE STANDARD (Months 12–18)
 
 * **Target Raise:** **\$3,500,000 USD** (Seed Round).
 * **Use of Funds:**
-  * **60% Core Systems Engineering:** 4 elite systems engineers (Rust, Linux eBPF, distributed graph algorithms).
+  * **60% Core Systems Engineering:** graph engine, the bound-approval ledger, and, later, a real eBPF sensor. Kernel enforcement is not in the tree today.
   * **25% Go-To-Market & Pilot Delivery:** 2 Forward-Deployed Solutions Architects in Bengaluru and San Francisco to run 14-day enterprise pilots.
   * **15% Operations, Legal, and RFC Protocol Governance.**
 

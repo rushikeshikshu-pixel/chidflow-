@@ -115,7 +115,7 @@ class EndToEndSecurityMesh:
                 mitigation_latency_ms=latency_ms,
             )
 
-        # 2. If target is a Critical Sink (The Treasure), enforce eBPF socket gate
+        # 2. Critical sink: ask the userspace sensor stand-in. It does not hook the kernel.
         if target_node in self.critical_sinks or (socket_port and f"{target_node}:{socket_port}" in self.sensor.protected_resources):
             sock_req = SocketConnectionRequest(
                 connection_id=f"conn_{event_id}",

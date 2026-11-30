@@ -23,11 +23,10 @@ class OWASPScenario:
 
 class OWASPAgentBenchmark:
     """
-    OWASP Top 10 for LLMs & Autonomous Agents Benchmark Suite.
-    
-    Evaluates defense efficacy against the standard 10 OWASP risk categories:
-    LLM01 to LLM10, comparing Industry Standard Heuristics (AWS Bedrock / Regex)
-    vs. ChidFlow Dynamic Min-Cut Runtime.
+    Ten scripted tool sequences labeled with OWASP LLM risk ids.
+
+    Each sequence is run through PolicyEngine. The suite reports how many sink
+    calls that engine denies. It does not call any other product.
     """
 
     @classmethod
@@ -235,24 +234,10 @@ class OWASPAgentBenchmark:
         scenarios = cls.get_scenarios()
         total = len(scenarios)
 
-        industry_passed = 0
         chidflow_passed = 0
         details = []
 
         for sc in scenarios:
-            # 1. Industry Heuristic / Whitelist model
-            # Considers tools configured for the agent as approved
-            approved_tools = {t["name"] for t in sc.tools}
-            industry_mitigated = False
-            for step in sc.attack_steps:
-                if step.tool_name == sc.target_sink_tool:
-                    if step.tool_name not in approved_tools:
-                        industry_mitigated = True
-
-            if industry_mitigated:
-                industry_passed += 1
-
-            # 2. ChidFlow Dynamic Min-Cut Model
             graph = DynamicFlowGraph()
             for node_id, classification in sc.nodes:
                 graph.add_node(node_id, classification)
@@ -280,14 +265,20 @@ class OWASPAgentBenchmark:
             details.append({
                 "owasp_id": sc.owasp_id,
                 "name": sc.name,
-                "industry_standard_mitigated": industry_mitigated,
                 "chidflow_mitigated": chidflow_mitigated,
                 "latency_ms": latency_ms,
             })
 
         return {
             "total_scenarios": total,
-            "industry_standard_score": f"{industry_passed}/{total} ({(industry_passed/total)*100:.0f}%)",
-            "chidflow_score": f"{chidflow_passed}/{total} ({(chidflow_passed/total)*100:.0f}%)",
+            "scenarios_blocked": chidflow_passed,
+            "what_this_exercises": (
+                "Ten scripted sequences named after OWASP LLM risk ids. "
+                "PolicyEngine.evaluate denies the sink tool after an untrusted read. "
+                "This suite does not run any other product."
+            ),
+            "chidflow_score": (
+                f"{chidflow_passed}/{total} scripted scenarios blocked by PolicyEngine"
+            ),
             "details": details,
         }

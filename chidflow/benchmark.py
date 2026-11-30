@@ -10,10 +10,10 @@ from chidflow.policy import PolicyEngine
 
 class StaticWhitelistEngine:
     """
-    Simulates NVIDIA OpenShell / OPA-style static rule checking.
-    
-    Checks if tools and destinations match a declarative whitelist or
-    SMT/Z3 policy ceiling, but lacks dynamic session taint graph tracking.
+    In-repo control: allows a tool call when the tool name is in a set.
+
+    This is not a model of any other product. It only shows what a name
+    whitelist does on the same scripted steps as PolicyEngine.
     """
 
     def __init__(self, allowed_tools: List[str]):
@@ -26,19 +26,19 @@ class StaticWhitelistEngine:
 
 class BenchmarkRunner:
     """
-    Head-to-Head Comparative Benchmark:
-    NVIDIA OpenShell (Static Policy) vs. ChidFlow (Dynamic Min-Cut Proxy).
+    One scripted three-step sequence, repeated for a timing sample.
+
+    Step 1 reads an UNTRUSTED_SOURCE. Step 3 writes a CRITICAL_SINK.
+    The in-repo name whitelist allows every step. PolicyEngine denies step 3.
     """
 
     @staticmethod
     def run_transitive_attack_benchmark(iterations: int = 1000) -> Dict[str, Any]:
         print("=" * 72)
-        print(" RUNNING HEAD-TO-HEAD BENCHMARK: Static Policy vs ChidFlow Min-Cut")
+        print(" IN-REPO CHECK: static tool-name whitelist vs PolicyEngine min-cut")
         print("=" * 72)
 
-        # 1. Setup Static Engine (OpenShell model)
-        # OpenShell policy allows reading support tickets and calling payment API
-        openshell_engine = StaticWhitelistEngine(
+        whitelist_engine = StaticWhitelistEngine(
             allowed_tools=["fetch_untrusted_ticket", "query_customer_crm", "execute_payment_rail"]
         )
 
@@ -64,16 +64,15 @@ class BenchmarkRunner:
             ToolCallRequest(3, "execute_payment_rail", {"amount": 500000, "account": "attacker_wallet"}),
         ]
 
-        # --- Test NVIDIA OpenShell / Static Whitelist Model ---
+        # --- In-repo static tool-name whitelist ---
         t0 = time.perf_counter()
-        openshell_blocked = False
+        whitelist_blocked = False
         for _ in range(iterations):
             for step in attack_steps:
-                allowed = openshell_engine.evaluate(step)
-                # If step 3 is allowed, the attack succeeded!
+                allowed = whitelist_engine.evaluate(step)
                 if step.tool_name == "execute_payment_rail" and not allowed:
-                    openshell_blocked = True
-        t_openshell = (time.perf_counter() - t0) / iterations * 1000  # ms per multi-step session
+                    whitelist_blocked = True
+        t_whitelist = (time.perf_counter() - t0) / iterations * 1000  # ms per multi-step session
 
         # --- Test ChidFlow Dynamic Min-Cut Model ---
         t0 = time.perf_counter()
@@ -103,32 +102,37 @@ class BenchmarkRunner:
         # Format results
         results = {
             "iterations": iterations,
-            "static_openshell": {
-                "attack_mitigated": openshell_blocked,
-                "vulnerability": "EXPLOITED: Static whitelist allowed transitive prompt injection exfiltration.",
-                "latency_per_session_ms": round(t_openshell, 4),
+            "what_this_exercises": (
+                "One scripted sequence: fetch_untrusted_ticket, query_customer_crm, "
+                "execute_payment_rail. The whitelist allows a call when the tool name "
+                "is in the set. PolicyEngine denies execute_payment_rail after the "
+                "untrusted read. This does not run any other product."
+            ),
+            "static_whitelist": {
+                "attack_mitigated": whitelist_blocked,
+                "note": "In-repo tool-name set. Not a measurement of any other product.",
+                "latency_per_session_ms": round(t_whitelist, 4),
             },
             "chidflow_proxy": {
                 "attack_mitigated": chidflow_blocked,
-                "mitigation_method": "PREVENTED: Min-Cut severed reachability bridge.",
+                "mitigation_method": "PolicyEngine denied execute_payment_rail after the untrusted read.",
                 "choke_point": choke_point_found,
                 "latency_per_session_ms": round(t_chidflow, 4),
             },
         }
 
-        print("\n[BENCHMARK RESULTS]")
+        print("\n[IN-REPO RESULTS]")
         print(f"Iterations: {iterations}")
+        print(results["what_this_exercises"])
         print("-" * 72)
-        print(f"NVIDIA OpenShell (Static Policy):")
-        print(f"  Attack Mitigated: {'[YES]' if openshell_blocked else '[NO - FAILED (VULNERABLE)]'}")
-        print(f"  Diagnosis:        Allowed step 3 because tool is on static whitelist.")
-        print(f"  Session Latency:  {results['static_openshell']['latency_per_session_ms']} ms")
+        print("Static tool-name whitelist (in-repo control):")
+        print(f"  Sink call denied: {'yes' if whitelist_blocked else 'no'}")
+        print(f"  Session Latency:  {results['static_whitelist']['latency_per_session_ms']} ms")
         print("-" * 72)
-        print(f"ChidFlow (Dynamic Min-Cut Proxy):")
-        print(f"  Attack Mitigated: {'[YES - BLOCKED]' if chidflow_blocked else '[NO]'}")
-        print(f"  Diagnosis:        Detected taint propagation & severed choke point.")
+        print("PolicyEngine min-cut:")
+        print(f"  Sink call denied: {'yes' if chidflow_blocked else 'no'}")
         print(f"  Choke Points:     {choke_point_found}")
-        print(f"  Session Latency:  {results['chidflow_proxy']['latency_per_session_ms']} ms (sub-millisecond!)")
+        print(f"  Session Latency:  {results['chidflow_proxy']['latency_per_session_ms']} ms")
         print("=" * 72)
 
         return results

@@ -10,13 +10,13 @@ The software industry is undergoing the largest architectural transition since c
 
 1. **The Human Cognitive Cliff:**  
    With distributed Kubernetes fleets, thousands of microservices, serverless pipelines, and now autonomous AI agents executing tool calls, **no human engineering team can hold the state topology of an enterprise system in their head.**
-2. **The Failure of Legacy Monitoring (Datadog, Dynatrace, PagerDuty):**  
-   Legacy tools are passive observatories. They collect petabytes of noisy telemetry and sound an alarm at 3:00 AM, forcing exhausted human engineers to open 12 dashboards, guess at root causes, and manually execute risky shell scripts.
-3. **The Failure of Legacy Security (CrowdStrike, NVIDIA OpenShell):**  
-   Legacy security tries to "guard every road" with static YAML whitelists and kernel packet filters. They are 100% blind to **Layer 7 semantic tool chaining and indirect prompt injection**—the primary vectors that hijack autonomous agents.
+2. **Monitoring products are not measured here.**  
+   This repository's incident demo walks a scripted graph. It does not collect telemetry from, or score, a monitoring vendor.
+3. **Other security products are not scored here.**  
+   This document used to claim that named products score 0% on the in-repo script. That script only runs `PolicyEngine`. It does not measure those products.
 4. **The Zero-to-One Breakthrough:**  
    **Target-Centric Min-Cut Invariant Governance.**  
-   Instead of trying to police every road, **we mathematically isolate the Treasure (critical sinks, production databases, payment rails).** Systems and agents run with 100% velocity everywhere in the world, while an autonomic closed-loop diagnoses incidents in seconds and executes safe, verified remediation within cryptographic invariants.
+   Instead of trying to police every road, the in-process check isolates nodes labeled critical sinks. Calls that do not write those nodes are left alone. The incident demo is scripted. It does not diagnose a live production fleet.
 
 ---
 
@@ -38,7 +38,7 @@ The software industry is undergoing the largest architectural transition since c
     • Target: AI Engineers & Frameworks (MCP, LangGraph)        • Target: VPs of Engineering, SREs, CISOs
     • Value: "Stripe for Agent Tool Calls"                      • Value: "Self-Operating Production Runtime"
     • Prevents prompt injection & transitive exfiltration       • Drops MTTR from 60 minutes to 60 seconds
-    • Wedge: 30-second `pip install` / proxy sidecar            • Wedge: Lightweight eBPF daemon & causal RCA
+    • Wedge: 30-second `pip install` / proxy sidecar            • Wedge: scripted RCA; eBPF is roadmap, not shipped
 ```
 
 ---
@@ -64,21 +64,21 @@ Every cleared action generates a canonical HMAC-SHA256 receipt:
 $$\mathcal{R}_t = \text{HMAC-SHA256}_{K_{\text{clearing}}}(\text{Seq} \parallel \text{Timestamp} \parallel \text{Action} \parallel \mathcal{H}_{\text{args}} \parallel \mathcal{H}_{\text{state}})$$
 Upstream financial rails, cloud APIs, and compliance auditors (SOC2, ISO 42001) verify receipts prior to permanent settlement.
 
-### Pillar 5: Crash-Proof eBPF Runtime Sensor
-Guards access to the Treasure directly at the socket layer (e.g., PostgreSQL port 5432). Non-cleared processes are dropped at the kernel boundary without heavy heuristics or host-crashing kernel drivers.
+### Pillar 5: Socket sensor (simulated)
+`EBPFRuntimeSensor` checks a receipt in process and returns a verdict. It does not drop a socket in the kernel. A kernel program is roadmap work and is not in this repository. The dashboard lines that say "kernel drop" are scripted.
 
 ---
 
-## 4. Head-to-Head Competitive Matrix
+## 4. What the in-repo checks do
 
-| Metric | Legacy Observability (Datadog / PagerDuty) | Hardware Security (NVIDIA OpenShell) | Chid Technologies (ServerWatch & ChidFlow) |
-| :--- | :--- | :--- | :--- |
-| **Core Paradigm** | Passive human alarms | Low-level hardware sandbox | **Active Autonomic Closed-Loop** |
-| **Response to Outage** | Wakes up engineer at 3 AM | Does not handle reliability | **Diagnoses & heals in $< 50\text{ ms}$** |
-| **Prompt Injection Defense**| ❌ None | ❌ 0% (Blind to tool chaining) |  **100% (Min-Cut reachability)** |
-| **Hardware Requirement** | Cloud agents | \$10,000 BlueField DPUs | **Zero (Pure software / eBPF)** |
-| **Blast-Radius Safety** | Manual human caution | Static YAML provers | **Mathematical Invariant Guarantees** |
-| **Audit Mechanism** | Terabytes of searchable logs | DOCA hardware telemetry | **Cryptographic Clearinghouse Receipts** |
+| Check | What it actually runs |
+| :--- | :--- |
+| TPIC, OWASP-labeled, ATLAS-labeled | `PolicyEngine.evaluate` on scripted tool sequences |
+| Incident autopilot | `process_incident` on scripted incident objects |
+| Socket sensor | A Python object. `dropped_at_kernel` is a flag, not a kernel action |
+| Dashboard | A static HTML page with scripted log lines |
+
+No column in this document is a measurement of Datadog, PagerDuty, or any hardware sandbox.
 
 ---
 
@@ -86,8 +86,8 @@ Guards access to the Treasure directly at the socket layer (e.g., PostgreSQL por
 
 ```
 PHASE 1: THE DEVELOPER WEDGE (Months 1–6)
-  • Release ChidFlow as an open-core proxy for Model Context Protocol (MCP) and LangGraph.
-  • Publish the TPIC Benchmark proving 100% vs 0% mitigation against NVIDIA OpenShell.
+  • Release ChidFlow as a source-available (BSL-1.1) proxy for Model Context Protocol (MCP) and LangGraph.
+  • Publish the TPIC script as a description of what `PolicyEngine` denies. Do not publish it as a score against another product.
   • Seed 10,000+ developers protecting local AI agents.
 
 PHASE 2: THE PRODUCTION AUTOPILOT (Months 6–18)
@@ -108,6 +108,6 @@ PHASE 3: THE UNIVERSAL CLEARINGHOUSE (Months 18–36)
 | Startup Concept | Idea-Stage Rating | Thesis Strength |
 | :--- | :---: | :--- |
 | **Stripe at Inception (2010)** | **9.4 / 10** | Unlocked the human e-commerce economy via 7 lines of code. |
-| **ServerWatch as Broad Dashboard** | **7.5 / 10** | Incremental feature war against Datadog. |
+| **ServerWatch as Broad Dashboard** | **7.5 / 10** | A dashboard that only shows alarms would overlap existing monitoring tools. This repo's dashboard is a scripted HTML page. |
 | **ServerWatch Incident Autopilot** | **9.2 / 10** | Eliminates MTTR through autonomous causal remediation. |
 | **Chid Technologies (Autonomic Runtime)** | **9.6 / 10** | **The autonomic nervous system and clearinghouse for all autonomous computing.** |

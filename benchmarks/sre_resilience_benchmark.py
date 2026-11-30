@@ -130,16 +130,10 @@ class SREResilienceBenchmark:
             if healed:
                 serverwatch_healed += 1
 
-            # Traditional Human On-Call Benchmark Baseline (Industry SRE Standard):
-            # Industry MTTR: 15 to 45 minutes (average 28 minutes = 1,680,000 ms)
-            human_mttr_ms = 1680000.0
-
             results.append({
                 "incident_id": sc.incident_id,
                 "name": sc.name,
-                "human_oncall_mttr": "28 minutes (1,680,000 ms)",
                 "serverwatch_mttr_ms": sw_latency_ms,
-                "speedup_factor": f"{human_mttr_ms / max(sw_latency_ms, 0.01):,.0f}x FASTER",
                 "root_cause_isolated": verdict.causal_root_cause,
                 "receipt_issued": verdict.receipt is not None,
                 "healed": healed,
@@ -147,8 +141,17 @@ class SREResilienceBenchmark:
 
         return {
             "total_incidents": total,
-            "human_oncall_average_mttr": "28 Minutes (PagerDuty Alert Fatigue)",
-            "serverwatch_success_rate": f"{serverwatch_healed}/{total} (100% Autonomic Resolution)",
+            "serverwatch_healed": serverwatch_healed,
+            "what_this_exercises": (
+                "Five scripted incident objects passed to the in-repo autopilot. "
+                "A case counts as healed when that autopilot approves a candidate, "
+                "sets recovery_verified, issues a receipt, and names the scenario's "
+                "root-cause node. The latency is the time spent in process_incident. "
+                "This suite does not page a human or call an observability product."
+            ),
+            "serverwatch_success_rate": (
+                f"{serverwatch_healed}/{total} scripted incidents marked healed by the in-repo autopilot"
+            ),
             "serverwatch_average_mttr_ms": sum(r["serverwatch_mttr_ms"] for r in results) / total,
             "details": results,
         }

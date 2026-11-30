@@ -37,16 +37,16 @@
 
 ## 2. The Horizontal Scaling Architecture: $O(1)$ at the Edge
 
-A common failure mode in centralized security is the **Cloud Bottleneck Trap** (routing petabytes of traffic through a single cloud provider). Chid Technologies scales horizontally across billions of nodes using a **Decentralized Local-First eBPF Architecture**:
+A common failure mode in centralized security is routing every check through one remote service. The code in this repository evaluates the graph in process. The diagram below is a roadmap sketch. The "eBPF sensor" boxes are not implemented. Min-cut runs in Python on the host, not inside the kernel.
 
 ```
                      DECENTRALIZED LOCAL-FIRST EVALUATION
                      
    Cluster A (Bengaluru)          Cluster B (AWS Oregon)          Edge Device (MacBook)
   ┌───────────────────────┐      ┌───────────────────────┐      ┌───────────────────────┐
-  │ Local eBPF Sensor     │      │ Local eBPF Sensor     │      │ Local Edge Daemon     │
-  │ Evaluates Min-Cut     │      │ Evaluates Min-Cut     │      │ Evaluates Min-Cut     │
-  │ in < 0.2ms locally!   │      │ in < 0.2ms locally!   │      │ in < 0.2ms locally!   │
+  │ Planned eBPF sensor   │      │ Planned eBPF sensor   │      │ Local Edge Daemon     │
+  │ (not in this repo)    │      │ (not in this repo)    │      │ (in-process Python)   │
+  │ Min-cut is host-side  │      │ Min-cut is host-side  │      │ Min-cut is host-side  │
   └──────────┬────────────┘      └──────────┬────────────┘      └──────────┬────────────┘
              │                              │                              │
              ▼                              ▼                              ▼
@@ -61,7 +61,7 @@ A common failure mode in centralized security is the **Cloud Bottleneck Trap** (
 
 ### Key Scaling Principles:
 1. **Sub-Millisecond Invariant Math ($<0.2\text{ ms}$):**
-   * Edmonds-Karp / Dinic's algorithm executes locally inside the eBPF kernel or host sidecar.
+   * Edmonds-Karp runs in the Python process (`chidflow/graph.py`), not in the kernel. An in-kernel port is roadmap only.
    * For topologies under 500 nodes, memory footprint is $<15\text{MB}$ and CPU overhead is $<0.5\%$.
 2. **Decentralized Microsecond Cryptography ($<5\ \mu\text{s}$):**
    * Cryptographic receipts ($\mathcal{R}_t$) are generated and verified locally using hardware-accelerated instructions (AES-NI / SHA-256 extensions).

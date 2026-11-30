@@ -13,7 +13,7 @@ Our initial enterprise beachhead targets **fast-moving fintechs, developer platf
 | Target Company | Decision Maker | Current Risk & Pain Point | Wedge Solution |
 | :--- | :--- | :--- | :--- |
 | **Razorpay / Cashfree** | CTO / VP Engineering | Multi-agent customer payouts & merchant reconciliation | Invariant guard on banking payout APIs ($\Phi_t = 0$) |
-| **CRED / Juspay** | Head of Infra / CISO | Background agents operating credit ledger systems | eBPF kernel socket protection on Postgres (Port 5432) |
+| **CRED / Juspay** | Head of Infra / CISO | Background agents operating credit ledger systems | Userspace policy check. Kernel socket enforcement is not in this repo. |
 | **BrowserStack** | VP Engineering | Remote VM & browser test automation agents | Ambient Edge Daemon protecting SSH keys & host secrets |
 | **Hasura / Postman** | CTO / Head of Product | AI agents executing raw GraphQL / SQL queries | DIFG reachability check on sensitive tables |
 | **Emerging AI Labs** | Founder / CTO | Autonomous coding / SRE agents modifying prod repos | Closed-loop incident autopilot with zero blast-radius |
@@ -34,13 +34,13 @@ I noticed your engineering team is actively exploring autonomous multi-agent wor
 The common blocker we hear from fintech CTOs in Bengaluru is simple:
 The second you grant an agent write permissions to a database or banking API, you are one prompt injection away from unauthorized table drops or wire transfers.
 
-Current solutions (LLM-as-a-judge, regex guardrails, NVIDIA OpenShell) fail because language input space is infinite O(∞) and attackers split injections across multiple benign tool hops.
+Prompt-text filters are a different approach. This repository does not score them.
 
 We built ChidFlow (backed by ServerWatch): a runtime execution proxy based on Dynamic Information Flow Graphs and Max-Flow Min-Cut reachability.
 
 Instead of guessing whether an LLM prompt is malicious, we mathematically enforce that network flow to critical sinks is zero (Φ_t = 0) in < 0.2ms. When clean, we mint HMAC audit receipts compliant with EU AI Act and RBI data governance.
 
-We scored 10/10 in our transitive prompt injection benchmark (TPIC) against NVIDIA OpenShell's 0/10.
+`chid tpic` runs ten scripted sequences and prints how many `PolicyEngine` denies. It does not score any other product.
 
 Could we run a 14-day non-intrusive shadow mode on your staging cluster? It monitors agent traces passively without blocking traffic, giving you a complete blast-radius audit report with zero false positives.
 
@@ -63,9 +63,8 @@ We don't look at the prompt. We look at the Information Flow Graph."
 [02:00 - 04:00] THE PROOF (TPIC BENCHMARK)
 Run terminal command:
 $ chid tpic
-"Here are 10 multi-hop attack vectors (subagent ladder, memory poisoning, Jira injection).
-NVIDIA OpenShell allows all 10 because each step looks benign.
-ChidFlow blocks all 10 in 0.18ms because the directed path completes to the sink."
+"Here are 10 scripted multi-hop sequences in this repo.
+`chid tpic` prints how many PolicyEngine denies. It does not run another product."
 
 [04:00 - 07:00] LIVE AUTOPILOT & MISSION CONTROL
 Run terminal command:
@@ -123,7 +122,7 @@ Day 7: The Mid-Point Audit Review
 
 Day 8 - 12: Red Team Verification
   • Customer's security team injects adversarial prompts and multi-hop delegation attacks.
-  • Confirm 100% interception at the Min-Cut boundary.
+  • Confirm the customer's own cases are denied or allowed as the policy graph says. Do not promise a universal interception rate.
 
 Day 13 - 14: Transition to Active Enforcement & Contract Signing
   • Flip switch from Shadow Mode to Active Enforcement (`@client.guard`).

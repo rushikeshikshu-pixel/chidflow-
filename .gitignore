@@ -18,3 +18,4 @@ id_ed25519
 credentials.json
 service-account*.json
 .netrc
+invoice_approvals.sqlite

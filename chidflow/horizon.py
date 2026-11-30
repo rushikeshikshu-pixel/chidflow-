@@ -53,8 +53,10 @@ class KernelProbeVerdict:
 
 class EBPFInvariantProbe:
     """
-    Simulates high-velocity kernel-space ring-0 interception.
-    Evaluates topological reachability in microseconds (< 20 microseconds).
+    Userspace simulation of a kernel probe. No eBPF program is loaded.
+
+    ``intercept_syscall`` checks an in-memory set of tainted agent ids. Kernel
+    enforcement is on the roadmap and is not implemented here.
     """
 
     def __init__(self, protected_sinks: Optional[Set[str]] = None):
@@ -70,7 +72,7 @@ class EBPFInvariantProbe:
         self._ring_buffer_counter: int = 0
 
     def mark_agent_tainted(self, agent_id: str) -> None:
-        """Kernel-level taint label welding onto process token."""
+        """Record an in-memory taint label. This does not touch a process token."""
         self._tainted_agents.add(agent_id)
 
     def intercept_syscall(self, event: KernelSyscallEvent) -> KernelProbeVerdict:
@@ -95,7 +97,7 @@ class EBPFInvariantProbe:
                 syscall=event.syscall,
                 target_sink=event.target_sink,
                 latency_microseconds=latency_us,
-                violation_reason=f"EBPF_INVARIANT_TRIP: Tainted Agent '{event.caller_agent_id}' attempted mutation on protected sink '{event.target_sink}'",
+                violation_reason=f"SIMULATED_PROBE: Tainted agent '{event.caller_agent_id}' attempted mutation on protected sink '{event.target_sink}'. No kernel hook ran.",
                 ebpf_ring_buffer_seq=self._ring_buffer_counter,
             )
 

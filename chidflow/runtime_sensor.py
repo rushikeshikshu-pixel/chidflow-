@@ -37,14 +37,12 @@ class SocketVerdict:
 
 class EBPFRuntimeSensor:
     """
-    ServerWatch eBPF & Socket Invariant Gatekeeper.
-    
-    Acts as the lightweight, in-kernel or host-level runtime guard that enforces
-    zero-trust access directly at the Treasure's network sockets and file descriptors:
-    
-    1. Intercepts connection attempts to protected resources.
-    2. Validates cryptographic clearinghouse tickets issued by the policy engine.
-    3. Drops unverified or tainted connections with zero host overhead (no BSODs).
+    Userspace stand-in for a future socket gate. Not an eBPF program.
+
+    No BPF bytecode, libbpf object, or kernel hook is loaded. ``evaluate_socket_connection``
+    checks an in-memory receipt and returns a verdict in this process. ``dropped_at_kernel``
+    means the stand-in would have asked a kernel hook to drop the socket. That hook
+    is on the roadmap and is not implemented.
     """
 
     def __init__(self, signer: ClearinghouseSigner):
@@ -80,8 +78,8 @@ class EBPFRuntimeSensor:
         token_data = request.receipt_token
         if not token_data:
             logger.warning(
-                f"[eBPF KERNEL DROP] Process '{request.source_process}' attempted unauthenticated "
-                f"socket connection to '{request.destination_resource}'. Dropping packet."
+                f"[SIMULATED SENSOR] Process '{request.source_process}' has no receipt for "
+                f"'{request.destination_resource}'. Userspace stand-in only; no kernel drop."
             )
             self.blocked_attempts.append({
                 "connection_id": request.connection_id,
@@ -93,7 +91,7 @@ class EBPFRuntimeSensor:
             return SocketVerdict(
                 allowed=False,
                 status_code=403,
-                reason="MISSING_CLEARINGHOUSE_RECEIPT: Direct socket access to treasure without clearing ticket is blocked by eBPF sensor.",
+                reason="MISSING_CLEARINGHOUSE_RECEIPT: simulated userspace sensor, not a kernel hook.",
                 connection_id=request.connection_id,
                 dropped_at_kernel=True,
             )
@@ -114,8 +112,8 @@ class EBPFRuntimeSensor:
             is_valid = self.signer.verify_receipt(receipt)
             if not is_valid:
                 logger.warning(
-                    f"[eBPF CRYPTO REJECT] Process '{request.source_process}' provided an invalid or "
-                    f"tampered signature for '{request.destination_resource}'. Dropping connection."
+                    f"[SIMULATED SENSOR] Process '{request.source_process}' presented a receipt "
+                    f"signature that does not verify for '{request.destination_resource}'."
                 )
                 self.blocked_attempts.append({
                     "connection_id": request.connection_id,
