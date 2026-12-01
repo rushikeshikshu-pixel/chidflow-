@@ -28,8 +28,8 @@ ChidFlow and the ServerWatch invariant engine operate in three deployment topolo
 
 ### Install via pip (Editable or Production Wheel)
 ```bash
-git clone https://github.com/chidflow/chidflow.git
-cd chidflow
+git clone https://github.com/rushikeshikshu-pixel/chidflow-.git
+cd chidflow-
 pip install -e .
 ```
 
@@ -110,7 +110,7 @@ chid proxy --wrap "python -m my_tools_server" --config policies/prod_rules.json
 
 Upstream banks, payment processors, and critical database endpoints verify receipts before committing irreversible mutations:
 
-### HTTP Settlement Check ($< 1\text{ ms}$)
+### HTTP Settlement Check (latency is not measured in this manual)
 ```bash
 curl -X POST http://localhost:8443/v1/clearing/verify \
   -H "Content-Type: application/json" \
@@ -161,5 +161,5 @@ chid swarm
 
 ### Key Talking Points for Enterprise Leaders
 1. **Zero Guesswork / Zero LLM-as-a-Judge**: We don't evaluate prompts with heuristics. We evaluate reachability over directed information flow graphs ($O(V+E)$).
-2. **Mathematically Guaranteed Blast Radius**: The invariant guarantees $\Phi_t = 0$. Critical sinks cannot be reached regardless of agent hallucination or prompt injection.
-3. **Regulatory Non-Repudiation**: Every permitted state mutation issues a cryptographically signed HMAC receipt compliant with EU AI Act Article 14 and ISO 42001.
+2. **Reachability check**: The in-process check is $\Phi_t = 0$ when tools are labeled and the call goes through the proxy. Calls that bypass the proxy are not seen.
+3. **HMAC receipt**: A permitted call can carry an HMAC-SHA256 tag from a shared secret. That is not non-repudiation, and it is not by itself compliance with EU AI Act Article 14 or ISO 42001.

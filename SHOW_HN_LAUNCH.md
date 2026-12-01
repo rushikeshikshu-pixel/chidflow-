@@ -2,9 +2,9 @@
 
 **Author:** Chid Technologies (Rishi & Team)  
 **Date:** October 2026  
-**Repository:** `https://github.com/chidflow/chidflow`  
-**License:** Apache 2.0 / MIT  
-**Quickstart:** `pip install chidflow && chid demo`
+**Repository:** `https://github.com/rushikeshikshu-pixel/chidflow-`  
+**License:** Business Source License 1.1 (BSL-1.1). Source-available, not an open-source license.  
+**Quickstart:** clone the repository, then `pip install -e . && chid demo`
 
 ---
 
@@ -14,7 +14,7 @@
 > **Show HN: ChidFlow – Why LLM-as-a-Judge fails on prompt injection and how Min-Cut solves it**
 
 ### URL:
-> `https://github.com/chidflow/chidflow` (or link to interactive web visualizer)
+> `https://github.com/rushikeshikshu-pixel/chidflow-`
 
 ### Body:
 ```text
@@ -27,7 +27,7 @@ The current industry approach this project is written against is prompt-text fil
 That approach is mathematically doomed:
 1. The input space of natural language is infinite: O(∞).
 2. Attackers can split payloads across 5 benign-looking tool steps, stash instructions in scratchpads, or use steganography to evade prompt filters.
-3. Every filter introduces latency (200ms–2000ms), false positives, and high token costs.
+3. Prompt-text filters are a different approach. This repository does not measure their latency, false-positive rate, or token cost.
 
 We took the exact opposite approach. We asked:
 What if you ignore the infinite input space completely, and only guard the finite road to "The Treasure" (critical sinks: core DB, private keys, financial rails)?
@@ -38,11 +38,10 @@ Instead of guessing whether an LLM prompt is "malicious", ChidFlow tracks the gr
 
 `benchmarks/tpic_suite.py` contains ten scripted tool sequences (an untrusted read, then a critical-sink write). `PolicyEngine.evaluate` denies the sink call when the min-cut is positive. That file does not run any other product, and it does not report another product's score.
 
-The source is available under the Business Source License 1.1 (BSL-1.1). It is source-available, not an open-source license:
-$ pip install chidflow
+The source is available under the Business Source License 1.1 (BSL-1.1). It is source-available, not an open-source license.
+Clone https://github.com/rushikeshikshu-pixel/chidflow- and install this tree (`pip install -e .`). `pip install chidflow` does not install this repository.
 $ chid demo          # visual in-process severance demo
 $ chid tpic          # the ten scripted sequences
-$ chid invoice-demo  # ₹50,000 approval bound to exact payment arguments
 $ chid dashboard     # scripted HTML page; the kernel-drop lines are simulated
 
 We’d love HN’s feedback on our graph formulation and edge daemon architecture!
@@ -129,15 +128,13 @@ The command does not score any other product.
 
 6/ When a call is allowed, ChidFlow can mint an HMAC receipt (VAEP RFC-001) with the process signing secret.
 
-7/ Try it locally:
-$ pip install chidflow
+7/ Try it locally from a clone of this tree (`pip install -e .`). `pip install chidflow` does not install this repository.
 $ chid demo
 $ chid tpic
-$ chid invoice-demo
 $ chid dashboard
 
 GitHub: https://github.com/rushikeshikshu-pixel/chidflow-
-The license is BSL-1.1. See LICENSE.
+The license is BSL-1.1 (source-available, not open source). See LICENSE.
 ```
 
 ---
@@ -148,7 +145,7 @@ The license is BSL-1.1. See LICENSE.
 > **Answer:** No. In traditional Information Flow Control (IFC like Perl taint), taint is binary and monotonic—once tainted, a process is tainted forever. In ChidFlow, taint is an edge in a dynamic graph. An agent can ingest untrusted data and continue reasoning, summarizing, and writing to non-critical sinks (scratchpads, slack messages). ChidFlow *only* intervenes if a directed path completes to a node classified as `CRITICAL_SINK`. If an agent needs to perform an approved high-privilege action with sanitized data, it passes through an explicit declassification boundary (e.g., human-in-the-loop cryptographic approval).
 
 ### Q2: "How fast is Min-Cut graph calculation during real agent execution?"
-> **Answer:** In ChidFlow, tool graphs for autonomous workflows have $V < 1,000$ and $E < 5,000$. Edmonds-Karp runs in $< 0.2\text{ ms}$ on a standard CPU core—orders of magnitude faster than a single LLM token generation (typically $20\text{ ms} - 50\text{ ms}$). There is zero perceptible latency overhead.
+> **Answer:** This note does not report a measured latency, and it does not compare that latency to another system. `PolicyEngine.evaluate` runs Edmonds-Karp in process on the graph the caller built. `benchmarks/performance_profile.py` can time that call on a small graph. A number from that script is not a production measurement, and larger graphs are not profiled here.
 
 ### Q3: "What stops a compromised agent from forging audit receipts?"
 > **Answer:** The signing secret is not placed in the tool arguments. Receipts in this repository are HMAC values produced by `ClearinghouseSigner` in process. A kernel eBPF boundary is not implemented. The edge daemon stores a device secret in process and is not a TPM integration in this tree. An out-of-process check exists as `chid serve-clearing`, which verifies a receipt when `CHIDFLOW_SIGNING_SECRET` is set.

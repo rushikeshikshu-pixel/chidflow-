@@ -37,8 +37,8 @@ The software industry is undergoing the largest architectural transition since c
     • Layer 7 AI Agent Execution Proxy                          • Cloud & Production Incident Autopilot
     • Target: AI Engineers & Frameworks (MCP, LangGraph)        • Target: VPs of Engineering, SREs, CISOs
     • Value: "Stripe for Agent Tool Calls"                      • Value: "Self-Operating Production Runtime"
-    • Prevents prompt injection & transitive exfiltration       • Drops MTTR from 60 minutes to 60 seconds
-    • Wedge: 30-second `pip install` / proxy sidecar            • Wedge: scripted RCA; eBPF is roadmap, not shipped
+    • Checks untrusted-to-sink reachability in process          • Scripted incident demo; an MTTR change is not measured
+    • Wedge: `pip install -e .` from this tree, then the proxy  • Wedge: scripted RCA; eBPF is roadmap, not shipped
 ```
 
 ---
@@ -53,16 +53,16 @@ Where nodes represent untrusted ingress, working memory, internal services, and 
 ### Pillar 2: The Min-Cut Invariant Gate
 Prior to any autonomous remediation or tool side-effect, the engine speculatively checkpoints $\mathcal{G}_t$ and computes the maximum flow between untrusted sources and protected sinks:
 $$\Phi_t = \text{MaxFlow}(\mathcal{S}_{\text{untrusted}} \to \mathcal{T}_{\text{treasure}})$$
-* If $\Phi_t = 0$: The action is mathematically guaranteed not to breach the treasure $\to$ **APPROVED**.
-* If $\Phi_t > 0$: An exfiltration or destructive path exists $\to$ **SEVERED & ROLLED BACK**.
+* If $\Phi_t = 0$ on the graph the engine holds: the check approves the call. Calls that never enter the proxy are not covered.
+* If $\Phi_t > 0$: An exfiltration or destructive path exists on that graph $\to$ **SEVERED & ROLLED BACK**.
 
 ### Pillar 3: Causal Incident Root Cause Analysis (RCA)
-When production degrades, ServerWatch does not output symptom alerts. It traverses the dependency graph backwards in $< 2\text{ ms}$ to pinpoint the anomalous root cause (e.g. leaking canary pod or connection lock).
+The incident demo walks a scripted dependency graph and names a candidate cause on that graph. It does not measure that walk in milliseconds, and it does not diagnose a live fleet.
 
-### Pillar 4: Cryptographic Non-Repudiation Receipts
-Every cleared action generates a canonical HMAC-SHA256 receipt:
+### Pillar 4: HMAC-SHA256 Receipts (shared secret)
+A caller can ask `ClearinghouseSigner` for an HMAC-SHA256 receipt:
 $$\mathcal{R}_t = \text{HMAC-SHA256}_{K_{\text{clearing}}}(\text{Seq} \parallel \text{Timestamp} \parallel \text{Action} \parallel \mathcal{H}_{\text{args}} \parallel \mathcal{H}_{\text{state}})$$
-Upstream financial rails, cloud APIs, and compliance auditors (SOC2, ISO 42001) verify receipts prior to permanent settlement.
+Anyone who holds the shared secret can produce a matching tag. That is not non-repudiation. This repository does not require a bank, a cloud API, or an auditor to verify the tag before settlement.
 
 ### Pillar 5: Socket sensor (simulated)
 `EBPFRuntimeSensor` checks a receipt in process and returns a verdict. It does not drop a socket in the kernel. A kernel program is roadmap work and is not in this repository. The dashboard lines that say "kernel drop" are scripted.
@@ -92,13 +92,13 @@ PHASE 1: THE DEVELOPER WEDGE (Months 1–6)
 
 PHASE 2: THE PRODUCTION AUTOPILOT (Months 6–18)
   • Deploy ServerWatch to high-growth tech companies suffering from on-call burnout.
-  • Land enterprise contracts ($50k–$150k ACV) on a guaranteed MTTR-reduction SLA.
+  • Enterprise contracts ($50k–$150k ACV) are a pricing goal. This repository does not measure MTTR and does not implement that SLA.
   • Deliver the "Magic Moment": the first 3 AM production outage that heals itself.
 
 PHASE 3: THE UNIVERSAL CLEARINGHOUSE (Months 18–36)
   • Expand into financial rails, healthcare, and enterprise databases.
   • Require VAEP cryptographic receipts for all autonomous machine transactions.
-  • Monetize via micro-clearing fees ($0.001 per cleared receipt) + enterprise SaaS.
+  • A per-receipt fee is not metered in this repository. Enterprise SaaS pricing is a business goal, not a live $0.001 charge.
 ```
 
 ---

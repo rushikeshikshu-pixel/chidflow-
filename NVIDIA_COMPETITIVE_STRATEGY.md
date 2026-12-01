@@ -32,20 +32,21 @@ This file does not measure another vendor's silicon, logs, or policy engine.
 │    PolicyEngine. It does not score any other product.                  │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 2. THE DEVELOPER FLYWHEEL                                              │
-│    30-second setup (`pip install chidflow` / `npx @chidflow/proxy`).   │
-│    Zero DPU silicon is required to run the Python proxy.              │
+│    Install this tree with `pip install -e .` after cloning the repo.  │
+│    `pip install chidflow` is not this package (it is not on PyPI).    │
+│    This tree has no `npx @chidflow/proxy` package. No DPU is required. │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 3. THE LOCAL ADAPTER                                                   │
 │    `OpenShellSupervisorBridge` only calls PolicyEngine. It does not    │
 │    connect to another vendor's supervisor.                             │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 4. THE ECONOMIC CLEARINGHOUSE MOAT                                     │
-│    Issue cryptographic non-repudiation receipts ($0.001 per cleared   │
-│    tool call). Build the "Visa for Autonomous Agent Transactions".     │
+│    HMAC-SHA256 receipts use a shared secret. That is not              │
+│    non-repudiation. No per-call price is metered in this repository.  │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 5. REGULATORY & ENTERPRISE STANDARD (ISO 42001 / EU AI ACT)            │
-│    Establish the standard: "Commit side-effects ONLY after verified    │
-│    reachability clearance." Banks will require ChidFlow proofs.        │
+│    A draft rule: commit side-effects after the reachability check.    │
+│    This file does not show that any bank requires these receipts.     │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -97,12 +98,10 @@ Every time an autonomous agent:
 2. Executes a database mutation (PostgreSQL, Snowflake)
 3. Dispatches a high-consequence webhook
 
-ChidFlow executes the reachability gate in **0.3 ms** and issues an immutable, signed **Audit Receipt** ($\mathcal{R}_t$).
+`PolicyEngine.evaluate` runs the reachability gate in process. `ClearinghouseSigner` can then mint an HMAC-SHA256 receipt ($\mathcal{R}_t$) with a shared secret. The tag is not a public-key signature. This file does not state a millisecond figure for that gate. A per-call price, including any figure of $0.001, is not implemented and is not a measured cost.
 
-* Pricing: **$0.001 per cleared transaction**.
-* At enterprise scale (e.g. 500 million autonomous agent tool executions/month across supply chains, banking, and customer support fleets):  
-  $$\text{Monthly Revenue} = 500{,}000{,}000 \times \$0.001 = \$500{,}000/\text{month} \implies \$6\text{M ARR}$$
-* This transforms ChidFlow from a security guardrail into the **economic clearinghouse for autonomous AI labor**.
+* There is no live meter in this repository, so this note does not compute ARR from a per-call price.
+* A usage-based clearinghouse remains a business goal. It is not a charge this tree collects.
 
 ---
 

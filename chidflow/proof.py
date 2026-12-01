@@ -12,11 +12,12 @@ from chidflow.models import AuditReceipt
 
 class ClearinghouseSigner:
     """
-    Cryptographic Clearinghouse Proof Engine.
-    
-    Generates non-repudiable mathematical receipts for verified agent actions.
-    Upstream financial rails, databases, and compliance auditors can verify
-    that reachability was formally evaluated prior to execution.
+    HMAC-SHA256 receipts for a tool call.
+
+    The tag is computed with a shared secret. Anyone who has that secret can
+    produce a matching tag. This is not non-repudiation and not a public-key
+    signature. A match does not by itself show that a bank or auditor
+    accepted the call.
     """
 
     def __init__(self, signing_secret: Optional[str] = None):

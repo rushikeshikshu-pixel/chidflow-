@@ -20,8 +20,8 @@ class ChidFlowClient:
     Client SDK for AI Agents and Swarms.
     
     Provides 3-line integration for:
-    - Direct in-memory invariant gating (< 0.2ms)
-    - Remote Clearinghouse verification and settlement
+    - In-process PolicyEngine checks. This docstring does not state a latency.
+    - Remote clearinghouse HMAC verification (shared secret)
     - Function decoration for automated policy checks
     """
 
@@ -37,7 +37,7 @@ class ChidFlowClient:
         :param endpoint: Remote Clearinghouse Gateway URL (e.g. 'http://localhost:8443')
         :param signing_secret: HMAC key for receipts. Falls back to CHIDFLOW_SIGNING_SECRET.
             If neither is set, this process uses an ephemeral key.
-        :param policy_engine: Optional local PolicyEngine for in-process sub-millisecond evaluation
+        :param policy_engine: Optional local PolicyEngine for in-process evaluation. Latency is not stated here.
         """
         self.endpoint = endpoint.rstrip("/") if endpoint else None
         self.signer = ClearinghouseSigner(optional_signing_secret(signing_secret))

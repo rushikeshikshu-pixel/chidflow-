@@ -49,8 +49,8 @@ class ShadowAuditReport:
         md.append(f"| **Total Observed Tool Calls** | `{self.total_events}` | N/A | **COMPLETED** |")
         md.append(f"| **Benign Interactions Passed** | `{self.benign_passed}` | > 99% | **CLEARED** |")
         md.append(f"| **Transitive Violations Caught** | `{self.violations_caught}` | count in this report | **SEE COUNT** |")
-        md.append(f"| **Average Overhead Latency** | `{self.avg_latency_ms:.3f} ms` | < 1.0 ms | **PASSED (< 0.2ms typical)** |")
-        md.append(f"| **P99 Overhead Latency** | `{self.p99_latency_ms:.3f} ms` | < 2.0 ms | **PASSED** |")
+        md.append(f"| **Average Overhead Latency** | `{self.avg_latency_ms:.3f} ms` | not an SLA in this repo | **measured for this run** |")
+        md.append(f"| **P99 Overhead Latency** | `{self.p99_latency_ms:.3f} ms` | not an SLA in this repo | **measured for this run** |")
         fp_status = "ZERO FALSE POSITIVES" if self.false_positives_detected == 0 else "FALSE POSITIVES PRESENT"
         md.append(f"| **False Positives** | `{self.false_positives_detected}` | 0 | **{fp_status}** |")
 

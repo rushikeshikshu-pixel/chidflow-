@@ -6,7 +6,7 @@
 
 ## 1. Abstract
 
-The **Verifiable Agent Execution Protocol (VAEP)** defines an open standard for real-time reachability governance, taint propagation, and cryptographic clearinghouse verification for autonomous AI agent tool calls.
+The **Verifiable Agent Execution Protocol (VAEP)** defines a protocol for real-time reachability governance, taint propagation, and cryptographic clearinghouse verification for autonomous AI agent tool calls. The text in this repository is source-available under BSL-1.1. It is not an open-source license.
 
 Unlike traditional static authorization mechanisms (RBAC, ABAC, OPA) that evaluate point-in-time endpoint permissions, VAEP continuously models agent context as a **Dynamic Information Flow Graph (DIFG)** and enforces mathematical **Min-Cut isolation** prior to side-effect commitment on external execution rails (APIs, databases, and financial systems).
 
@@ -62,4 +62,4 @@ Where:
 - $\mathcal{H}_{\text{state}} = \text{SHA256}(\text{CanonicalTopology}(\mathcal{G}_t))$
 - $\sigma_{\text{proxy}} = \text{HMAC-SHA256}_{K_{\text{proxy}}}(\text{seq} \parallel \text{timestamp} \parallel \text{tool} \parallel \mathcal{H}_{\text{args}} \parallel \mathcal{H}_{\text{state}})$
 
-Upstream financial rails and audit bodies MUST verify $\sigma_{\text{proxy}}$ using the clearinghouse public key prior to settlement.
+In this repository, `ClearinghouseSigner.verify_receipt` recomputes HMAC-SHA256 with the shared secret. It does not verify with a public key. A matching tag shows that the holder of that secret produced it. That is not non-repudiation, and this draft does not make the receipt a legal or bank-settlement requirement. `graph_state_hash` is a string the caller passes in. The signer does not hash the graph topology itself.

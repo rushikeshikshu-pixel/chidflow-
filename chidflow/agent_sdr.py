@@ -4,7 +4,7 @@ ChidFlow Autonomous SDR Agent: Invariant-Guarded Outreach Dispatcher
 1. Discovers target leads and generates vulnerability audit reports.
 2. Self-Dogfooding: Wraps external DM / Email tool calls with @chidflow_guard.
 3. Automatically dispatches personalized technical audits to CTOs via API or simulation.
-4. Mints immutable RFC-001 audit receipts for every outbound message sent.
+4. Mints HMAC-SHA256 receipts (shared secret) for outbound messages. The tag is not non-repudiation.
 """
 
 from __future__ import annotations
@@ -38,9 +38,9 @@ class OutboundDispatchResult:
 
 class AutonomousSDRAgent:
     """
-    An autonomous sales & technical dispatch agent that uses ChidFlow's own
-    invariant verification to guarantee it never sends spam, hallucinates,
-    or exceeds daily outreach safety ceilings.
+    An outreach dispatcher that checks a daily count before sending and mints
+    an HMAC-SHA256 receipt with the process signing secret. The count check is
+    a local cap. It is not a proof about spam or hallucinations.
     """
 
     def __init__(
@@ -74,11 +74,12 @@ class AutonomousSDRAgent:
         channel: str = "EXECUTIVE_EMAIL"
     ) -> OutboundDispatchResult:
         """
-        Executes a single autonomous outreach action with cryptographic non-repudiation.
+        Sends one outreach step and mints an HMAC-SHA256 receipt with the process signing secret.
+        The tag is not non-repudiation.
         """
         start_time = time.time()
 
-        # 1. Run live penetration probe and generate personalized audit
+        # 1. Write the synthetic row file and the email text. This does not probe a live system.
         report = self.autopilot.run_live_audit_on_target(lead)
         email_body = self.autopilot.generate_executive_outreach_email(report)
 
@@ -136,10 +137,10 @@ class AutonomousSDRAgent:
         logger.info("[*] Autonomous SDR Agent awakened. Lead targets in queue: %d", len(leads))
 
         for lead in leads:
-            logger.info("[>] Auditing and preparing dispatch for %s (%s)...", lead.organization, lead.contact_name)
+            logger.info("[>] Preparing a synthetic note for %s (%s)...", lead.organization, lead.contact_name)
             res = self.dispatch_audit_to_cto(lead, channel="EXECUTIVE_EMAIL")
             results.append(res)
-            logger.info("    [+] Successfully dispatched! Receipt: %s (Latency: %.1fms)", res.rfc_receipt_id, res.latency_ms)
+            logger.info("    [+] Dispatch recorded. Receipt: %s (local elapsed: %.1fms)", res.rfc_receipt_id, res.latency_ms)
 
         logger.info("[OK] Campaign completed. Total autonomous dispatches: %d", len(results))
         return results

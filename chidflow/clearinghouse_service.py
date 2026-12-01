@@ -47,7 +47,7 @@ class ClearinghouseRequestHandler(BaseHTTPRequestHandler):
             return
         parsed = urlparse(self.path)
         if parsed.path == "/v1/clearing/roots":
-            # Return trusted root public keys for bank verification
+            # Returns the HMAC key id. This is not a public key and not a bank root.
             self._send_json_response(200, {
                 "status": "ACTIVE",
                 "standard": "RFC-001: Verifiable Agent Execution Protocol (VAEP)",
@@ -65,7 +65,7 @@ class ClearinghouseRequestHandler(BaseHTTPRequestHandler):
             self._send_json_response(200, {
                 "service": "Chid Technologies Clearinghouse Gateway",
                 "version": "1.0.0",
-                "uptime": "99.999%",
+                "uptime": "not measured",
                 "status": "OPERATIONAL",
             })
         else:

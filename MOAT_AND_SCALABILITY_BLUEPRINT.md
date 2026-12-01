@@ -12,20 +12,20 @@
   MOAT 1: THE TWO-SIDED CLEARINGHOUSE NETWORK (THE "VISA" MOAT)
   ─────────────────────────────────────────────────────────────
   • Side A (Agents): Compiles against RFC-001 (VAEP) to get execution clearance.
-  • Side B (Rails): Banks, Stripe, Snowflake require Chid cryptographic receipts.
-  • Copying our code fails because clone public keys are NOT registered in trusted banking roots.
+  • Side B (Rails): A requirement that a bank or vendor accept these receipts is not implemented in this repository.
+  • HMAC uses a shared secret. Cloning the code does not register a verifier, and there is no public key in a banking root.
 
   MOAT 2: THE REGULATORY & LEGAL COMPLIANCE SHIELD (THE "SOC2" MOAT)
   ─────────────────────────────────────────────────────────────
   • Under EU AI Act (Article 14) and ISO 42001, non-deterministic agent actions face severe liability.
-  • Chid forensic dossiers provide mathematical non-repudiation: MaxFlow(Untrusted -> Treasure) = 0.
+  • A dossier can record that PolicyEngine saw MaxFlow(Untrusted -> Treasure) = 0 for a call. The HMAC is a shared-secret tag, not legal or mathematical non-repudiation.
   • "Nobody gets fired for clearing through Chid."
 
   MOAT 3: THE CAUSAL TOPOLOGY FLYWHEEL (THE "DATA" MOAT)
   ─────────────────────────────────────────────────────────────
   • As ServerWatch runs across thousands of clusters, it builds the global causal failure library.
-  • Accelerates root cause diagnosis from 1.8ms to < 0.2ms with 99.9% predictive accuracy.
-  • Cold-start copycats suffer from false-positive blocks and broken customer microservices.
+  • A speedup and a predictive-accuracy rate are not measured in this repository.
+  • This file does not measure other implementations.
 
   MOAT 4: THE STANDARD-SETTING MOAT (RFC-001 / VAEP)
   ─────────────────────────────────────────────────────────────
@@ -60,12 +60,12 @@ A common failure mode in centralized security is routing every check through one
 ```
 
 ### Key Scaling Principles:
-1. **Sub-Millisecond Invariant Math ($<0.2\text{ ms}$):**
+1. **Invariant math in process:**
    * Edmonds-Karp runs in the Python process (`chidflow/graph.py`), not in the kernel. An in-kernel port is roadmap only.
-   * For topologies under 500 nodes, memory footprint is $<15\text{MB}$ and CPU overhead is $<0.5\%$.
-2. **Decentralized Microsecond Cryptography ($<5\ \mu\text{s}$):**
-   * Cryptographic receipts ($\mathcal{R}_t$) are generated and verified locally using hardware-accelerated instructions (AES-NI / SHA-256 extensions).
-   * Upstream APIs verify signatures without querying a centralized database.
+   * This file does not state a latency, a memory ceiling, or a CPU percentage. Those figures are not measured here.
+2. **Local HMAC:**
+   * `ClearinghouseSigner` computes HMAC-SHA256 in process with a shared secret. It does not state a microsecond budget.
+   * Verification needs that same secret. It does not check a public key, and it does not query a bank directory.
 3. **Infinite Machine Volume Multiplication:**
    * Each added node, laptop, or agent brings its own compute to run the invariant check.
    * Total system throughput scales linearly with the number of devices on Earth.

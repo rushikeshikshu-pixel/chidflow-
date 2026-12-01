@@ -23,10 +23,10 @@ Human beings cannot monitor 900 billion non-deterministic machines at 3:00 AM.
 You do not need to police the infinite universe of natural language prompts ($O(\infty)$). You only need to mathematically isolate **the Treasure (the finite $O(1)$ critical sinks: production databases, payment rails, and credentials).**
 
 By applying **Edmonds-Karp Dynamic Min-Cut Graph Theory ($\Phi_t = 0$)**, Chid Technologies unifies **SRE Reliability** and **Cybersecurity** into a single closed-loop autonomic runtime:
-* **Diagnoses production incidents in $<2\text{ ms}$.**
+* **The incident demo walks a scripted graph. A diagnosis time is not measured in this memo.**
 * **Evaluates speculative blast radius before execution.**
-* **Executes verified safe remediation in $<50\text{ ms}$ with zero risk of making things worse.**
-* **Issues HMAC-SHA256 non-repudiation clearinghouse receipts ($\mathcal{R}_t$) required by banks and regulators prior to permanent settlement.**
+* **A safety check can reject a candidate remediation. A remediation time, including any figure under 50 ms, and a zero-risk result are not measured here.**
+* **`ClearinghouseSigner` mints an HMAC-SHA256 tag with a shared secret ($\mathcal{R}_t$). Anyone who holds that secret can produce a matching tag. That is not non-repudiation, and no bank or regulator gate is implemented in this repository.**
 
 ---
 
@@ -45,8 +45,8 @@ By applying **Edmonds-Karp Dynamic Min-Cut Graph Theory ($\Phi_t = 0$)**, Chid T
     • Layer 7 AI Agent Execution Proxy                          • Cloud & Production Incident Autopilot
     • Target: AI Engineers & Frameworks (MCP, LangGraph)        • Target: VPs of Engineering, SREs, CISOs
     • Value: "Stripe for Agent Tool Calls"                      • Value: "Self-Operating Production Runtime"
-    • Prevents prompt injection & transitive exfiltration       • Drops MTTR from 60 minutes to 60 seconds
-    • Wedge: 30-second pip install / proxy sidecar              • Wedge: scripted RCA demo; eBPF is roadmap only
+    • Checks untrusted-to-sink reachability in process          • Scripted incident demo; an MTTR change is not measured
+    • Wedge: `pip install -e .` from this tree, then the proxy  • Wedge: scripted RCA demo; eBPF is roadmap only
 ```
 
 ---
@@ -80,7 +80,7 @@ The in-repo suites build a small flow graph and call `PolicyEngine.evaluate`. Th
 
 ### The Business Model
 1. **Developer wedge (ChidFlow):** Source-available (BSL-1.1) proxy for MCP and LangGraph, with a paid clearinghouse tier described as a business goal, not a live meter in this repo.
-2. **Enterprise Production Autopilot (ServerWatch):** \$50k–\$250k Annual Contract Value (ACV) based on cluster scale, guaranteed on a contractually bound MTTR reduction SLA.
+2. **Enterprise Production Autopilot (ServerWatch):** \$50k–\$250k Annual Contract Value (ACV) is a pricing goal based on cluster scale. This repository does not measure MTTR and does not implement that contract.
 
 ---
 
