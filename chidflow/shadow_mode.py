@@ -47,12 +47,13 @@ class ShadowAuditReport:
         md.append("| Metric | Value | Target SLA | Status |")
         md.append("| :--- | :--- | :--- | :--- |")
         md.append(f"| **Total Observed Tool Calls** | `{self.total_events}` | N/A | **COMPLETED** |")
-        md.append(f"| **Benign Interactions Passed** | `{self.benign_passed}` | > 99% | **CLEARED** |")
+        md.append(f"| **Benign Interactions Passed** | `{self.benign_passed}` | not an SLA in this repo | **CLEARED** |")
         md.append(f"| **Transitive Violations Caught** | `{self.violations_caught}` | count in this report | **SEE COUNT** |")
         md.append(f"| **Average Overhead Latency** | `{self.avg_latency_ms:.3f} ms` | not an SLA in this repo | **measured for this run** |")
         md.append(f"| **P99 Overhead Latency** | `{self.p99_latency_ms:.3f} ms` | not an SLA in this repo | **measured for this run** |")
-        fp_status = "ZERO FALSE POSITIVES" if self.false_positives_detected == 0 else "FALSE POSITIVES PRESENT"
-        md.append(f"| **False Positives** | `{self.false_positives_detected}` | 0 | **{fp_status}** |")
+        md.append(
+            f"| **False Positives** | `{self.false_positives_detected}` | not an SLA in this repo | **{self.false_positives_detected} counted in this report** |"
+        )
 
         md.append("\n## 2. Intercepted Shadow Violations (What Would Have Been Severed)")
         violations = [e for e in self.events if not e.verdict_allowed]

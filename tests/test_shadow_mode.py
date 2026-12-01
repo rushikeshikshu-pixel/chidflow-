@@ -50,4 +50,6 @@ class TestShadowModeRunner:
         md = report.to_markdown()
         assert "Enterprise Shadow-Mode Audit Report" in md
         assert "initiate_wire" in md
-        assert "ZERO FALSE POSITIVES" in md
+        assert "ZERO FALSE POSITIVES" not in md
+        assert "FALSE POSITIVES PRESENT" not in md
+        assert f"{report.false_positives_detected} counted in this report" in md
