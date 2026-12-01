@@ -16,7 +16,7 @@ Our initial enterprise beachhead targets **fast-moving fintechs, developer platf
 | **CRED / Juspay** | Head of Infra / CISO | Background agents operating credit ledger systems | Userspace policy check. Kernel socket enforcement is not in this repo. |
 | **BrowserStack** | VP Engineering | Remote VM & browser test automation agents | Ambient Edge Daemon protecting SSH keys & host secrets |
 | **Hasura / Postman** | CTO / Head of Product | AI agents executing raw GraphQL / SQL queries | DIFG reachability check on sensitive tables |
-| **Emerging AI Labs** | Founder / CTO | Autonomous coding / SRE agents modifying prod repos | Closed-loop incident autopilot with zero blast-radius |
+| **Emerging AI Labs** | Founder / CTO | Autonomous coding / SRE agents modifying prod repos | Scripted incident demo in this repository |
 
 ---
 
@@ -38,16 +38,16 @@ Prompt-text filters are a different approach. This repository does not score the
 
 We built ChidFlow (backed by ServerWatch): a runtime execution proxy based on Dynamic Information Flow Graphs and Max-Flow Min-Cut reachability.
 
-Instead of guessing whether an LLM prompt is malicious, we mathematically enforce that network flow to critical sinks is zero (Φ_t = 0) in < 0.2ms. When clean, we mint HMAC audit receipts compliant with EU AI Act and RBI data governance.
+Instead of guessing whether an LLM prompt is malicious, PolicyEngine checks that the min-cut from untrusted sources to critical sinks is zero (Φ_t = 0) before a sink write. This note does not state a latency. When the check allows the call, ClearinghouseSigner can mint an HMAC-SHA256 receipt with a shared secret. That tag is not a certification under the EU AI Act or RBI rules.
 
 `chid tpic` runs ten scripted sequences and prints how many `PolicyEngine` denies. It does not score any other product.
 
-Could we run a 14-day non-intrusive shadow mode on your staging cluster? It monitors agent traces passively without blocking traffic, giving you a complete blast-radius audit report with zero false positives.
+Could we run a 14-day shadow mode on a staging cluster? Shadow mode in this repo records verdicts and does not block the call. It does not promise a false-positive rate on your traces.
 
 Best,
 Rishi
 Founder & Chief Architect, Chid Technologies
-https://github.com/chidflow/chidflow
+https://github.com/rushikeshikshu-pixel/chidflow-
 ```
 
 ---
@@ -78,8 +78,8 @@ Open browser to show live canvas graph:
 [07:00 - 10:00] THE ZERO-RISK OFFER (SHADOW MODE)
 "We don't ask you to trust us with production traffic today.
 We deploy in Shadow Mode (Passive Tap) on your staging environment for 14 days.
-It incurs < 0.4ms latency overhead and blocks zero user requests.
-At Day 7, we hand you an executive audit report of every hidden transitive path."
+This script does not state a latency overhead. The shadow runner records verdicts and does not block the call.
+At Day 7, the export is a markdown report of the recorded calls. It is not a measured false-positive rate."
 ```
 
 ---
@@ -94,10 +94,10 @@ At Day 7, we hand you an executive audit report of every hidden transitive path.
    - **Zero Traffic Disruption Guarantee**: In Shadow Mode, ChidFlow never blocks or terminates live agent execution.
 
 2. **Performance Benchmarks (Success Criteria)**:
-   - **Latency Overhead**: Mean evaluation latency strictly $< 1.0\text{ ms}$ per tool invocation.
-   - **Accuracy**: $100\%$ detection of mutually agreed simulated injection test vectors.
-   - **False Positive Rate**: Zero false positives on verified benign customer workload traces.
-   - **Compliance Readiness**: Generation of complete cryptographic audit dossiers for all audited interactions.
+   - **Latency Overhead**: Not stated. This repository does not publish a measured overhead figure.
+   - **Accuracy**: Report how PolicyEngine classifies the agreed scripted calls. Do not write a detection percentage into the agreement from this file.
+   - **False Positive Rate**: Count disagreements on the agreed benign traces. This file does not claim that count is zero.
+   - **Compliance Readiness**: HMAC-SHA256 receipts with a shared secret. That is not legal non-repudiation.
 
 3. **Commercial Conversion**:
    - Upon meeting the performance benchmarks at Day 14, Customer transitions from Shadow Mode to **Active Invariant Enforcement** under an annual enterprise license ($30,000 – $50,000 ARR per cluster).
@@ -114,7 +114,7 @@ Day 1 - 2: Architecture Alignment & Asset Classification
 
 Day 3 - 6: Passive Tap Monitoring
   • Ingest live staging agent interactions.
-  • Verify latency overhead remains < 0.4ms under concurrent agent traffic.
+  • Do not treat a latency number in this playbook as measured. Time a run if you need a figure, and label it as that run.
 
 Day 7: The Mid-Point Audit Review
   • Generate executive Markdown dossier using `chid shadow --export report.md`.

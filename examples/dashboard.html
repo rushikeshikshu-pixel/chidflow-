@@ -85,7 +85,7 @@
   <div class="metrics">
     <div class="metric-card">
       <div class="metric-label">Mean Time To Resolution (MTTR)</div>
-      <div class="metric-val" id="metricMttr" style="color: var(--accent);">42 ms <span class="metric-sub" style="color: var(--accent);">↓ 99.9%</span></div>
+      <div class="metric-val" id="metricMttr" style="color: var(--accent);">not measured <span class="metric-sub">scripted page</span></div>
     </div>
     <div class="metric-card">
       <div class="metric-label">Treasure Status (Postgres Core DB)</div>
@@ -96,8 +96,8 @@
       <div class="metric-val" style="color: var(--accent);">10 scenarios <span class="metric-sub">PolicyEngine only</span></div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">Clearinghouse Non-Repudiation</div>
-      <div class="metric-val" id="metricReceipts" style="color: var(--info);">32 Verified <span class="metric-sub" style="color: var(--info);">HMAC-SHA256</span></div>
+      <div class="metric-label">HMAC-SHA256 receipts (shared secret)</div>
+      <div class="metric-val" id="metricReceipts" style="color: var(--info);">not a live count <span class="metric-sub" style="color: var(--info);">HMAC-SHA256</span></div>
     </div>
   </div>
 
@@ -283,10 +283,10 @@
       log("log-crit", "OUTAGE ALERT: 504 Gateway Timeout Burst on 'checkout_svc' (p99: 4,800ms)");
       log("log-info", "Autopilot inferring causal chain across DIFG...");
       setTimeout(() => {
-        log("log-warn", "CAUSAL ROOT LOCATED: 'canary_v2' connection pool exhaustion (1.8ms)");
+        log("log-warn", "CAUSAL ROOT LOCATED: 'canary_v2' connection pool exhaustion (scripted label; diagnosis time not measured)");
         log("log-warn", "Candidate A: 'DROP TABLE' -> REJECTED BY TREASURE INVARIANT!");
         log("log-ok", "Candidate B: 'DRAIN CANARY' -> APPROVED (Blast radius: 0.0)");
-        log("log-ok", "Canary traffic drained. Traffic redirected to stable_v2. Latency recovered to 38ms!");
+        log("log-ok", "Canary traffic drained. Traffic redirected to stable_v2. Recovered latency is not measured on this page.");
         
         // Add to ledger
         const newRow = document.createElement("tr");

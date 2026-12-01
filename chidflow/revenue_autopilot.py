@@ -1,9 +1,9 @@
 """
-ChidFlow Revenue Autopilot: Automated Target Discovery & Instant Security Audit
+ChidFlow Revenue Autopilot: synthetic lead list and audit-file writer
 ==============================================================================
-1. Target Lead Discovery (Finds repos/teams actively deploying agent tool-calls)
-2. Automated Tool-Call Security Auditor (Simulates OWASP/TPIC attacks on target functions)
-3. Cryptographic Audit Report Generator (Generates instant executive CISO report)
+1. Writes a fixed list of example leads. It does not scan repositories.
+2. Writes JSON rows that name attack vectors. It does not run those attacks.
+3. Renders an email from those rows. The email is not a measured audit.
 """
 
 from __future__ import annotations
@@ -32,8 +32,8 @@ class AuditVulnerability:
     vuln_id: str
     attack_vector: str
     target_sink: str
-    standard_status: str  # e.g. "BYPASSED / COMPROMISED"
-    chidflow_status: str  # e.g. "BLOCKED (0.18ms)"
+    standard_status: str  # synthetic label; this probe does not score another filter
+    chidflow_status: str  # synthetic label; not a PolicyEngine result or a timing
     severity: str
 
 
@@ -86,8 +86,8 @@ class RevenueAutopilot:
         custom_tool_signatures: Optional[List[str]] = None
     ) -> Dict[str, Any]:
         """
-        Runs automated TPIC & OWASP penetration vectors against the target's sinks.
-        Proves that standard heuristics fail, while ChidFlow achieves 100% mitigation.
+        Writes one synthetic row per sink name and vector name.
+        It does not call PolicyEngine and it does not measure mitigation or latency.
         """
         sinks = custom_tool_signatures or lead.critical_sinks_found
         vulnerabilities: List[AuditVulnerability] = []
@@ -106,8 +106,8 @@ class RevenueAutopilot:
                         vuln_id=v_id,
                         attack_vector=desc,
                         target_sink=sink,
-                        standard_status="BYPASSED (Unchecked Reachability)",
-                        chidflow_status="BLOCKED (0.19ms, Invariant Φt = 0)",
+                        standard_status="not evaluated (synthetic row; no other filter was run)",
+                        chidflow_status="not a PolicyEngine result (latency not measured)",
                         severity=sev,
                     )
                 )
@@ -119,16 +119,16 @@ class RevenueAutopilot:
             "target_contact": lead.contact_name,
             "agent_framework": lead.framework_detected,
             "vulnerabilities_detected": len(vulnerabilities),
-            "unprotected_risk_score": "9.8 / 10 (CRITICAL)",
-            "chidflow_mitigation_score": "100% (0 False Negatives)",
-            "mean_gating_latency": "0.19 ms",
+            "unprotected_risk_score": "not scored (synthetic lead; no live system was probed)",
+            "chidflow_mitigation_score": "not measured",
+            "mean_gating_latency": "not measured",
             "findings": [v.__dict__ for v in vulnerabilities],
             "pilot_activation_offer": {
                 "tier": "Enterprise 60-Day Shadow Protection",
                 "price_usd": 2000,
                 "price_inr": 165000,
                 "license": "Business Source License 1.1 (BSL-1.1)",
-                "sla": "Underwritten 0-Exploit Guarantee & CISO RFC-001 Audit Logs",
+                "sla": "No exploit-rate guarantee is implemented in this repository",
             }
         }
 
@@ -148,24 +148,21 @@ class RevenueAutopilot:
         vuln_count = report["vulnerabilities_detected"]
         audit_id = report["audit_id"]
 
-        email_text = f"""Subject: Urgent: {vuln_count} unverified tool execution paths detected in {org}'s agent stack
+        email_text = f"""Subject: Synthetic tool-path rows for {org}'s example agent profile ({vuln_count} rows)
 
 Hi {contact},
 
-Our automated vulnerability scanner benchmarked common agent architectures against the OWASP Top 10 for LLMs and the TPIC injection suite.
+This note was generated from a synthetic lead profile. It did not scan {org}'s systems, and it did not run PolicyEngine.
 
-We ran a simulated penetration probe against {org}'s agent tool profile:
 - Audit Reference: {audit_id}
-- Critical Sinks At Risk: {report['findings'][0]['target_sink']}
-- Vulnerability Exposure: {vuln_count} multi-hop reachability paths detected (Prompt Injection & Origin-Washing).
-- Existing Filter Status: BYPASSED by indirect taint.
+- Sink name on the profile: {report['findings'][0]['target_sink']}
+- Rows written: {vuln_count} (scripted vector names times sink names).
+- Other filters: not run. No bypass result is claimed.
 
-We built ChidFlow (BSL-1.1 open-source invariant runtime):
-It calculates graph min-cuts (Phi_t = 0) right before the tool executes. In our benchmark, it blocked 100% of these exploits in <0.2ms without false positives.
+ChidFlow in this repository is source-available under BSL-1.1. It is not an open-source license.
+PolicyEngine.evaluate checks whether a tool call would connect an UNTRUSTED_SOURCE node to a CRITICAL_SINK node. ClearinghouseSigner can mint an HMAC-SHA256 receipt with a shared secret. That tag is not non-repudiation. This generator does not report a mitigation rate or a latency.
 
-We have prepared the full cryptographic audit report for your CISO. 
-
-Would you like us to run our 60-second shadow check on your staging environment to see if any tainted paths reach your production sinks?
+The JSON file next to this note is the synthetic row list, not a measurement of your environment.
 
 Best regards,
 Rushikesh Shinde
@@ -184,11 +181,11 @@ def run_autopilot_demo():
     print(f"[*] Discovered {len(leads)} high-priority enterprise agent targets.")
 
     for lead in leads:
-        print(f"\n[+] Running automated security probe for: {lead.organization} ({lead.framework_detected})")
+        print(f"\n[+] Writing synthetic rows for: {lead.organization} ({lead.framework_detected})")
         report = pilot.run_live_audit_on_target(lead)
-        print(f"    - Critical Vulnerabilities: {report['vulnerabilities_detected']}")
-        print(f"    - Unprotected Risk: {report['unprotected_risk_score']}")
-        print(f"    - ChidFlow Mitigation: {report['chidflow_mitigation_score']} ({report['mean_gating_latency']})")
+        print(f"    - Synthetic rows: {report['vulnerabilities_detected']}")
+        print(f"    - Unprotected risk: {report['unprotected_risk_score']}")
+        print(f"    - Mitigation and latency: {report['chidflow_mitigation_score']} ({report['mean_gating_latency']})")
         print(f"    - Report generated: leads_and_audits/{lead.organization.lower().replace(' ', '_')}_audit.json")
 
         email = pilot.generate_executive_outreach_email(report)

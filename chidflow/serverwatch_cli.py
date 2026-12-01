@@ -86,7 +86,7 @@ def run_demo() -> None:
     # 2. Causal Root Cause Resolution
     print("\n[+] STEP 1: INFERRING CAUSAL CHAIN VIA DYNAMIC GRAPH...")
     root_cause = autopilot.infer_causal_chain(incident)
-    print(f"    * Causal Root Cause Identified: \033[93m{root_cause}\033[0m in 1.8ms (Backwards BFS on DIFG)")
+    print(f"    * Causal Root Cause Identified: \033[93m{root_cause}\033[0m (scripted graph walk; diagnosis time is not measured)")
 
     # 3. Test Unsafe Remediation
     print("\n[+] STEP 2: EVALUATING CANDIDATE REMEDIATION SAFETY...")
@@ -108,7 +108,7 @@ def run_demo() -> None:
     verdict = autopilot.process_incident(incident, override_candidate=candidate)
     
     print(f"    Verdict: \033[92mAPPROVED & EXECUTED\033[0m (Blast-radius Min-Cut verified safe in {verdict.execution_time_ms:.2f}ms)")
-    print(f"    Post-Execution Health Recovery: \033[92mVERIFIED (Latency returned to 38ms, Error rate: 0.0%)\033[0m")
+    print("    Post-execution health: not measured in this demo (no latency or error-rate sample is collected).")
 
     # 5. Cryptographic Clearinghouse Receipt
     if verdict.receipt:
@@ -151,7 +151,7 @@ def run_demo() -> None:
     print(f"    Cleared connection carrying Clearinghouse Receipt: \033[92mPERMITTED\033[0m (200 OK)")
 
     print("\n" + "=" * 78)
-    print("      INCIDENT RESOLUTION COMPLETE IN < 50ms | 0 HUMAN FATIGUE")
+    print("      INCIDENT DEMO FINISHED | resolution time is not a measured production figure")
     print("=" * 78 + "\n")
 
 
