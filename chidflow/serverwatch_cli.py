@@ -112,11 +112,11 @@ def run_demo() -> None:
 
     # 5. Cryptographic Clearinghouse Receipt
     if verdict.receipt:
-        print("\n[+] STEP 3: ISSUING IMMUTABLE CLEARINGHOUSE RECEIPT...")
+        print("\n[+] STEP 3: HMAC-SHA256 RECEIPT...")
         print(f"    Receipt ID : {verdict.receipt.receipt_id}")
         print(f"    Sequence   : #{verdict.receipt.sequence_no}")
         print(f"    Signature  : {verdict.receipt.signature[:32]}... (HMAC-SHA256)")
-        print(f"    Audit Proof: Mathematical non-repudiation verified.")
+        print("    Audit proof: HMAC-SHA256 receipt minted with the shared secret.")
 
     # 6. Userspace sensor stand-in (no kernel hook)
     print("\n[+] STEP 4: SIMULATED SOCKET SENSOR (userspace stand-in, not eBPF)...")

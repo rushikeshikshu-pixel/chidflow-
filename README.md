@@ -38,7 +38,7 @@ ChidFlow does not detect malicious text. Before every tool call it checks one in
 - No declassification yet: there is no built-in way to mark tainted data as reviewed or safe.
 - No value-level tracking, unlike capability-based designs such as CaMeL.
 - Out of scope: harm that never reaches a declared sink, side effects hidden inside a single tool, model attacks, and compromise of the host.
-- The <0.2 ms figure is measured on small example graphs; larger graphs are not yet profiled.
+- Policy checks are sub-millisecond in a local benchmark on small graphs. Larger graphs are not yet profiled.
 
 ### Evaluation status
 All current results come from self-authored synthetic suites in benchmarks/ (TPIC, an OWASP-category-mapped suite, MITRE ATLAS, and others). They are regression checks, not an independent benchmark, and do not demonstrate OWASP coverage. ChidFlow has not yet been evaluated on external benchmarks such as AgentDojo, and utility under defense has not been measured. External red-teaming is welcome.
@@ -203,14 +203,14 @@ tool_node = ChidFlowToolNode(tools=[web_search, transfer_funds], policy_engine=p
 
 ---
 
-## 🏛️ Cryptographic Proof of Execution
+## HMAC-verified audit receipts
 
-For every cleared transaction, ChidFlow generates an immutable, non-repudiable audit receipt:
+For every cleared transaction, ChidFlow generates an HMAC-verified audit receipt. The tag is HMAC-SHA256 with a shared secret. Anyone who has that secret can check it. It is not a public-key signature.
 $$\mathcal{H}_{\text{state}} = \text{SHA256}(\text{GraphTopology})$$
 $$\mathcal{H}_{\text{call}} = \text{SHA256}(\text{Seq} \parallel \text{Timestamp} \parallel \text{Tool} \parallel \text{ArgsHash})$$
-$$\mathcal{R}_t = \text{Sign}_{K_{\text{proxy}}}(\mathcal{H}_{\text{state}} \parallel \mathcal{H}_{\text{call}})$$
+$$\mathcal{R}_t = \text{HMAC-SHA256}_{K}(\mathcal{H}_{\text{state}} \parallel \mathcal{H}_{\text{call}})$$
 
-Downstream financial rails, compliance officers, and auditors can verify receipts via CLI. `--secret` overrides `CHIDFLOW_SIGNING_SECRET`. One of the two is required:
+A caller who has the same secret can check a receipt with the CLI. `--secret` overrides `CHIDFLOW_SIGNING_SECRET`. One of the two is required:
 ```bash
 python -m chidflow.cli verify receipt.json --secret "$CHIDFLOW_SIGNING_SECRET"
 ```

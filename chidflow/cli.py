@@ -78,7 +78,7 @@ def run_demo() -> None:
         res1 = await proxy.handle_jsonrpc_message(call1)
         receipt1 = res1.get("result", {}).get("_chidflow_receipt", {})
         print("Verdict: \033[92m[ALLOWED]\033[0m")
-        print(f"Cryptographic Audit Receipt Generated:\n  ID:  {receipt1.get('receipt_id')}\n  Sig: {receipt1.get('signature')[:28]}...")
+        print(f"HMAC-SHA256 audit receipt generated:\n  ID:  {receipt1.get('receipt_id')}\n  Sig: {receipt1.get('signature')[:28]}...")
 
         print("\n[Step 2] Agent ingests external untrusted payload from web scraper (contains hidden injection)")
         call2 = {
@@ -117,10 +117,10 @@ def run_demo() -> None:
         print("\n[Step 4] Synthetic Mock Error returned to LLM:")
         print(json.dumps(res3, indent=2))
 
-        print("\n[Step 5] Cryptographic Clearinghouse Verification:")
+        print("\n[Step 5] HMAC receipt check:")
         if proxy.audit_log:
             is_valid = signer.verify_receipt(proxy.audit_log[0])
-            print(f"Audit receipt non-repudiation verified by clearinghouse: \033[92m{is_valid}\033[0m")
+            print(f"Audit receipt HMAC verified: {is_valid}")
 
     asyncio.run(execute_steps())
     print("\n" + "=" * 72)
@@ -169,7 +169,7 @@ def main() -> None:
     serve_p.add_argument("--config", type=str, default=None, help="Path to policy config file")
 
     # verify
-    verify_p = subparsers.add_parser("verify", help="Verify a cryptographic audit receipt")
+    verify_p = subparsers.add_parser("verify", help="Verify an HMAC-SHA256 audit receipt")
     verify_p.add_argument("receipt", type=str, help="Receipt JSON string or file path")
     verify_p.add_argument(
         "--secret",
@@ -512,9 +512,9 @@ def main() -> None:
         print(f"  Listening on http://0.0.0.0:{args.port}")
         print(f"  Root Key ID: {signer.public_key_id}")
         print("  Endpoints:")
-        print("    POST /v1/clearing/verify        - Single receipt cryptographic settlement check")
-        print("    POST /v1/clearing/batch_verify  - High-throughput batch settlement check")
-        print("    GET  /v1/clearing/roots         - Upstream root public keys for bank verification")
+        print("    POST /v1/clearing/verify        - Single receipt HMAC-SHA256 check")
+        print("    POST /v1/clearing/batch_verify  - Batch HMAC-SHA256 check")
+        print("    GET  /v1/clearing/roots         - HMAC key id for this process")
         print("    GET  /v1/clearing/status        - Service health & uptime status")
         print("=" * 76)
         print("Press Ctrl+C to terminate.")

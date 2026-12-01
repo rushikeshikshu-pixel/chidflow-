@@ -217,8 +217,8 @@ class EndToEndSecurityMesh:
 
     def generate_forensic_dossier(self, event_id: str) -> Dict[str, Any]:
         """
-        Produces an immutable, non-repudiable forensic dossier for compliance,
-        cyber insurance claims, and incident audits.
+        Builds an in-process forensic dossier for the scripted mesh demo.
+        The dossier is a Python dict. It is not a public-key signature.
         """
         return {
             "dossier_id": f"DOSS-{event_id}",
