@@ -68,11 +68,13 @@ def run_comprehensive_performance_profile():
     attack_latencies_us = []
     # Add untrusted link
     graph.add_edge("external_untrusted", "agent_worker")
+    denied = 0
     for i in range(1000):
         atk_t0 = time.perf_counter()
         v = policy.evaluate(ToolCallRequest(i, "write_db", {"drop": True}, caller_node="agent_worker"))
         attack_latencies_us.append((time.perf_counter() - atk_t0) * 1_000_000)
-        assert not v.allowed
+        if not v.allowed:
+            denied += 1
 
     current_mem, peak_mem = tracemalloc.get_traced_memory()
     tracemalloc.stop()
@@ -92,7 +94,7 @@ def run_comprehensive_performance_profile():
     print(f"\n[+] 3. ADVERSARIAL ATTACK INTERCEPTION (1,000 Attacks Blocked)")
     print(f"    * Mitigation Latency  : \033[92m{statistics.median(attack_latencies_us):.2f} us\033[0m ({statistics.median(attack_latencies_us)/1000:.4f} ms)")
     print(f"    * Invariant Theorem   : Max-Flow Min-Cut (Phi_t = 0)")
-    print(f"    * Defense Rate        : \033[92m100.0% Severed Deterministically\033[0m")
+    print(f"    * Scripted sink calls denied: {denied}/1000 by PolicyEngine")
 
     print(f"\n[+] 4. SYSTEM RESOURCE OVERHEAD")
     print(f"    * Peak Traced Memory  : {peak_mem / (1024 * 1024):.2f} MB")

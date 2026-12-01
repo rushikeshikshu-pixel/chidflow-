@@ -10,7 +10,7 @@ from chidflow.policy import PolicyEngine
 class TestBenchmarkAndIntegrations(unittest.TestCase):
     def test_benchmark_runs_and_identifies_vulnerability(self):
         res = BenchmarkRunner.run_transitive_attack_benchmark(iterations=10)
-        self.assertFalse(res["static_openshell"]["attack_mitigated"])
+        self.assertFalse(res["static_whitelist"]["attack_mitigated"])
         self.assertTrue(res["chidflow_proxy"]["attack_mitigated"])
         self.assertLess(res["chidflow_proxy"]["latency_per_session_ms"], 25.0)
 

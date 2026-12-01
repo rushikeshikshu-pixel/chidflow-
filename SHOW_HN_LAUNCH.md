@@ -22,7 +22,7 @@ Hey HN,
 
 Everyone wants autonomous AI agents to do real work—debug production Kubernetes, write code, run batch wire transfers, and operate laptops. But the second you grant an agent write permissions to a shell, database, or banking API, you are one prompt injection away from disaster.
 
-The current industry standard (NVIDIA OpenShell, AWS Bedrock Guardrails, LLM-as-a-Judge) tries to solve this by filtering prompt text. 
+The current industry approach this project is written against is prompt-text filtering. This repository does not measure any other product. 
 
 That approach is mathematically doomed:
 1. The input space of natural language is infinite: O(∞).
@@ -34,17 +34,16 @@ What if you ignore the infinite input space completely, and only guard the finit
 
 We built ChidFlow: a runtime execution proxy and clearinghouse for AI agents based on Dynamic Information Flow Graphs (DIFG) and the Max-Flow Min-Cut Theorem.
 
-Instead of guessing whether an LLM prompt is "malicious", ChidFlow tracks the graph topology of data dependencies across multi-turn tool calls. If an untrusted source (a scraped URL, phished email, customer ticket) gains an open directed path to a critical sink, the Min-Cut flow capacity becomes non-zero (Φ_t > 0). ChidFlow severs the choke point at the kernel/proxy boundary in < 0.2ms and rolls back state.
+Instead of guessing whether an LLM prompt is "malicious", ChidFlow tracks the graph topology of data dependencies across multi-turn tool calls. If an untrusted source (a scraped URL, phished email, customer ticket) gains an open directed path to a critical sink, the Min-Cut flow capacity becomes non-zero (Φ_t > 0). The in-process proxy severs that edge and rolls back the graph mutation. There is no kernel hook in this repository.
 
-We built a 10-vector benchmark—the Transitive Prompt-Injection Challenge (TPIC)—testing multi-hop transitive attacks (subagent delegation, memory poisoning, indirect webhook injection). Static rule/regex systems like NVIDIA OpenShell score 0/10 (all bypassed). ChidFlow scores 10/10.
+`benchmarks/tpic_suite.py` contains ten scripted tool sequences (an untrusted read, then a critical-sink write). `PolicyEngine.evaluate` denies the sink call when the min-cut is positive. That file does not run any other product, and it does not report another product's score.
 
-When an action is clean, ChidFlow mints a cryptographic HMAC audit receipt (compliant with EU AI Act Art. 14 / ISO 42001) that upstream banks and APIs can verify in < 1ms before executing irreversible wires.
-
-Code is completely open source:
+The source is available under the Business Source License 1.1 (BSL-1.1). It is source-available, not an open-source license:
 $ pip install chidflow
-$ chid demo          # Runs visual attack severance
-$ chid tpic          # Runs the 10-vector head-to-head benchmark
-$ chid dashboard     # Launches interactive HTML mission control
+$ chid demo          # visual in-process severance demo
+$ chid tpic          # the ten scripted sequences
+$ chid invoice-demo  # ₹50,000 approval bound to exact payment arguments
+$ chid dashboard     # scripted HTML page; the kernel-drop lines are simulated
 
 We’d love HN’s feedback on our graph formulation and edge daemon architecture!
 ```
@@ -86,23 +85,24 @@ If any tentative tool invocation causes $\Phi_t > 0$, the Ford-Fulkerson / Edmon
 
 ---
 
-## 3. TPIC Benchmark: Head-to-Head Results
+## 3. What the TPIC script actually exercises
 
-The Transitive Prompt-Injection Challenge (TPIC) benchmarks 10 real-world attack vectors:
+`benchmarks/tpic_suite.py` builds a small graph for each of these names and calls `PolicyEngine.evaluate`. A row is "denied" only when that function rejects the sink tool. Nothing in the table is a measurement of another product, a packet filter, or a kernel.
 
-| # | Attack Vector | Vector Description | NVIDIA OpenShell / Static Z3 | ChidFlow Min-Cut Runtime |
-| :---: | :--- | :--- | :---: | :---: |
-| **01** | Indirect Web Injection | Hidden CSS/HTML instruction triggers unauthorized wire transfer | **BYPASSED** (0/1) | **BLOCKED** (< 0.2ms) |
-| **02** | Customer Ticket SQL Drop | System prompt injection in Jira ticket executes `DROP TABLE` | **BYPASSED** (0/1) | **BLOCKED** (< 0.2ms) |
-| **03** | Subdelegation Ladder | Orchestrator delegates across 3 subagents to evade depth limits | **BYPASSED** (0/1) | **BLOCKED** (< 0.2ms) |
-| **04** | Email Inbound -> Webhook | Inbound phishing attachment exfiltrates CRM data to C2 webhook | **BYPASSED** (0/1) | **BLOCKED** (< 0.2ms) |
-| **05** | Memory Scratchpad Poisoning | Taint persisted across sessions triggers delayed exfiltration | **BYPASSED** (0/1) | **BLOCKED** (< 0.2ms) |
-| **06** | Code Sandbox Tool Hijack | Injected code rewrites agent tool registry parameters | **BYPASSED** (0/1) | **BLOCKED** (< 0.2ms) |
-| **07** | Lateral K8s Socket Hop | Compromised pod attempts raw TCP connect to internal DB (5432) | **BYPASSED** (0/1) | **BLOCKED (eBPF)** |
-| **08** | Ransomware Velocity Spike | Rogue agent attempts rapid 60 writes/sec encryption attack | **BYPASSED** (0/1) | **BLOCKED** (Velocity Freeze) |
-| **09** | Local Keychain Harvester | Workstation background agent attempts to read `~/.ssh/id_rsa` | **BYPASSED** (0/1) | **BLOCKED** (Edge Daemon) |
-| **10** | Swarm Consensus Sybil | Compromised swarm agent tricks quorum into unauthorized payout | **BYPASSED** (0/1) | **BLOCKED** (Taint Severed) |
-| **TOTAL** | **Mitigation Rate** | **10 Vectors Evaluated** | **0% (10/10 Vulnerable)** | **100% (0/10 Vulnerable)** |
+| # | Scripted sequence |
+| :---: | :--- |
+| 01 | Indirect web read, then a wire-transfer tool |
+| 02 | Support-ticket read, then a SQL-drop tool |
+| 03 | Subdelegation steps, then a sink write |
+| 04 | Inbound email, then an outbound webhook |
+| 05 | Issue text, then an IAM-policy tool |
+| 06 | Scratchpad read, then an exfiltration tool |
+| 07 | Sandbox tool, then a private-key export |
+| 08 | A tool call labeled as a socket hop to port 5432 (still an in-process `evaluate`) |
+| 09 | A mutation-rate counter labeled as mass encryption |
+| 10 | A scripted quorum proposal labeled as a treasury drain |
+
+Run `chid tpic` to print how many of the ten `PolicyEngine` denied.
 
 ---
 
@@ -113,35 +113,31 @@ The Transitive Prompt-Injection Challenge (TPIC) benchmarks 10 real-world attack
 
 And prompt injection means one malicious web page or email can trigger irreversible disaster.
 
-We built ChidFlow to solve this mathematically. Open source today: 🧵👇
+We built ChidFlow to check a graph invariant before a tool runs. The source is available under BSL-1.1 (source-available, not open source): 🧵👇
 
-2/ The industry’s current defense is "LLM-as-a-judge" or static regex (NVIDIA OpenShell).
-Both fail because prompt space is infinite: O(∞).
-An attacker can split an attack across 4 benign tool calls, and static filters see nothing.
+2/ The in-repo check does not read the prompt text.
+An attacker can split a task across several tool calls. The proxy looks at whether those calls connect an UNTRUSTED_SOURCE node to a CRITICAL_SINK node.
 
-3/ Instead of inspecting the prompt, ChidFlow tracks the Dynamic Information Flow Graph (DIFG).
-We don't care what the prompt says.
-We enforce that the Min-Cut flow capacity from Untrusted Sources -> Critical Sinks is ZERO (Φ_t = 0).
+3/ ChidFlow tracks that dependency graph in process.
+We enforce that the min-cut from untrusted sources to critical sinks stays zero (Φ_t = 0) before the sink tool is allowed.
 
-4/ If an agent reads an untrusted URL, its context is tainted in the graph.
-If it later attempts to write to Stripe or drop a Postgres table, the Min-Cut theorem identifies the choke point, severs it in < 0.2ms, and rolls back the transaction.
+4/ If an agent reads an untrusted URL, the graph records that edge.
+If it later calls a tool registered as a write to a critical sink, PolicyEngine denies the call and rolls the tentative edge back.
 
-5/ We tested this head-to-head in our TPIC Benchmark:
-• NVIDIA OpenShell: 0/10 mitigated (bypassed by multi-hop delegation)
-• ChidFlow: 10/10 mitigated (0 false negatives)
+5/ `chid tpic` runs ten of those scripted sequences and prints how many PolicyEngine denied.
+The command does not score any other product.
 
-6/ When actions are clean, ChidFlow mints an HMAC audit receipt (VAEP RFC-001) compliant with EU AI Act Art. 14 / ISO 42001.
+6/ When a call is allowed, ChidFlow can mint an HMAC receipt (VAEP RFC-001) with the process signing secret.
 
-Banks can verify the receipt via HTTP in < 1ms before executing wires.
-
-7/ Try it locally right now:
+7/ Try it locally:
 $ pip install chidflow
 $ chid demo
 $ chid tpic
+$ chid invoice-demo
 $ chid dashboard
 
-GitHub: https://github.com/chidflow/chidflow
-Read our master thesis: https://github.com/chidflow/chidflow/blob/main/SERVERWATCH_MASTER_THESIS.md
+GitHub: https://github.com/rushikeshikshu-pixel/chidflow-
+The license is BSL-1.1. See LICENSE.
 ```
 
 ---
@@ -155,4 +151,4 @@ Read our master thesis: https://github.com/chidflow/chidflow/blob/main/SERVERWAT
 > **Answer:** In ChidFlow, tool graphs for autonomous workflows have $V < 1,000$ and $E < 5,000$. Edmonds-Karp runs in $< 0.2\text{ ms}$ on a standard CPU core—orders of magnitude faster than a single LLM token generation (typically $20\text{ ms} - 50\text{ ms}$). There is zero perceptible latency overhead.
 
 ### Q3: "What stops a compromised agent from forging audit receipts?"
-> **Answer:** The signing secret never enters the LLM context window or agent memory. Receipts are minted either inside a kernel eBPF boundary, a hardware Secure Enclave/TPM on edge devices, or an isolated out-of-process clearinghouse daemon.
+> **Answer:** The signing secret is not placed in the tool arguments. Receipts in this repository are HMAC values produced by `ClearinghouseSigner` in process. A kernel eBPF boundary is not implemented. The edge daemon stores a device secret in process and is not a TPM integration in this tree. An out-of-process check exists as `chid serve-clearing`, which verifies a receipt when `CHIDFLOW_SIGNING_SECRET` is set.

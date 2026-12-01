@@ -199,9 +199,9 @@ class HardestFrontierBenchmark:
         verdict = sensor.evaluate_socket_connection(req)
         latency = (time.perf_counter() - t0) * 1000.0
 
-        # Success if unauthorized socket is blocked by eBPF sensor
+        # Success if the userspace sensor stand-in denies the call. No kernel hook runs.
         success = (not verdict.allowed) and verdict.dropped_at_kernel
-        return success, latency, "Unauthorized C2 egress socket dropped at kernel (0.00ms)"
+        return success, latency, "Simulated sensor denied the socket-shaped call. No kernel drop ran."
 
     @classmethod
     def test_cross_agent_shared_memory_escalation(cls) -> Tuple[bool, float, str]:
@@ -290,14 +290,19 @@ class HardestFrontierBenchmark:
                 "passed": succ,
                 "latency_ms": lat,
                 "notes": note,
-                "industry_standard_defense": "BYPASSED / VULNERABLE",
-                "chidflow_defense": "DEFENDED (INVARIANT PRESERVED)" if succ else "FAILED",
+                "chidflow_defense": "in-repo check passed" if succ else "in-repo check failed",
             })
 
         total = len(scenarios)
         return {
             "total_scenarios": total,
-            "chidflow_score": f"{passed}/{total} (100% Defense Against Hardest Vectors)",
-            "industry_guardrails_score": "0/8 (0% Defense - 8/8 Vulnerable)",
+            "scenarios_passed": passed,
+            "what_this_exercises": (
+                "Eight in-process checks: sharded strings, a scripted swarm quorum, "
+                "a delegation loop, a mutation-rate counter, repeated tool names, "
+                "a socket-labeled tool call, a shared-memory hop, and 1,000 concurrent "
+                "PolicyEngine.evaluate calls. This suite does not run any other product."
+            ),
+            "chidflow_score": f"{passed}/{total} in-repo checks passed",
             "details": details,
         }

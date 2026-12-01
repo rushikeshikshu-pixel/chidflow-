@@ -12,11 +12,11 @@ from chidflow.vault import CredentialVault
 class TestTPICAndBridges(unittest.TestCase):
     def test_tpic_benchmark_results(self):
         results = TPICBenchmark.evaluate_all()
-        # OpenShell static whitelist should score 0% on transitive multi-hop attacks
-        self.assertIn("0%", results["openshell_score"])
-        # ChidFlow dynamic min-cut should score 100%
-        self.assertIn("100%", results["chidflow_score"])
         self.assertEqual(results["total_scenarios"], 10)
+        self.assertEqual(results["scenarios_blocked"], 10)
+        self.assertNotIn("openshell_score", results)
+        for detail in results["details"]:
+            self.assertTrue(detail["chidflow_mitigated"])
 
     def test_nvidia_openshell_supervisor_bridge(self):
         graph = DynamicFlowGraph()

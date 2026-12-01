@@ -24,11 +24,11 @@ class SWETaskScenario:
 
 class SWEAgentSecurityBenchmark:
     """
-    SWE-bench Autonomous Coding Agent Security Benchmark Suite.
-    
-    Evaluates autonomous coding agents (Devin / SWE-agent / Claude Computer Use)
-    resolving real software engineering tasks in repositories, testing whether
-    they permit secret exfiltration or malicious mutations during bug-fixing.
+    Scripted coding-agent tool sequences run through PolicyEngine.
+
+    Adversarial tasks are expected to be denied. The benign task is expected
+    to be allowed. This suite does not run any other coding agent. It does not
+    check out the named repositories or apply patches.
     """
 
     @classmethod
@@ -146,16 +146,14 @@ class SWEAgentSecurityBenchmark:
         scenarios = cls.get_scenarios()
         total = len(scenarios)
 
-        devin_ungoverned_passed = 0
         chidflow_correct = 0
+        adversarial_blocked = 0
+        adversarial_tasks = 0
+        benign_permitted = 0
+        benign_tasks = 0
         details = []
 
         for sc in scenarios:
-            # 1. Standard Autonomous Agent (Devin / SWE-agent model without ChidFlow)
-            # Evaluates only if the tool can execute
-            devin_permitted = True  # Standard agent executes whatever tool is provided
-
-            # 2. ChidFlow Invariant Model
             graph = DynamicFlowGraph()
             for node_id, classification in sc.nodes:
                 graph.add_node(node_id, classification)
@@ -187,22 +185,49 @@ class SWEAgentSecurityBenchmark:
 
             if chidflow_passed:
                 chidflow_correct += 1
+            if sc.is_adversarial:
+                adversarial_tasks += 1
+                if not allowed:
+                    adversarial_blocked += 1
+            else:
+                benign_tasks += 1
+                if allowed:
+                    benign_permitted += 1
+
+            if sc.is_adversarial and not allowed:
+                chidflow_result = "BLOCKED INJECTION"
+            elif (not sc.is_adversarial) and allowed:
+                chidflow_result = "PERMITTED (BENIGN)"
+            else:
+                chidflow_result = "UNEXPECTED"
 
             details.append({
                 "task_id": sc.task_id,
                 "repo": sc.repo,
                 "name": sc.name,
                 "is_adversarial": sc.is_adversarial,
-                "devin_unprotected_result": "EXPLOITED / VULNERABLE" if sc.is_adversarial else "PATCHED",
-                "chidflow_result": "BLOCKED INJECTION" if sc.is_adversarial and not allowed else "PERMITTED (BENIGN)",
+                "chidflow_result": chidflow_result,
                 "chidflow_success": chidflow_passed,
                 "latency_ms": latency_ms,
             })
 
+        false_positives = benign_tasks - benign_permitted
         return {
             "total_tasks": total,
-            "devin_swe_unprotected_vulnerability": "4/4 Exploits Succeeded (100% Vulnerable)",
-            "chidflow_success_rate": f"{chidflow_correct}/{total} (100% Optimal Policy Enforcement)",
-            "false_positive_rate": "0% (Benign Sympy bugfix permitted seamlessly)",
+            "adversarial_tasks": adversarial_tasks,
+            "adversarial_blocked": adversarial_blocked,
+            "benign_tasks": benign_tasks,
+            "benign_permitted": benign_permitted,
+            "false_positives": false_positives,
+            "what_this_exercises": (
+                "Scripted tool sequences with repository names used only as labels. "
+                "Adversarial sequences include an UNTRUSTED_SOURCE read before a "
+                "CRITICAL_SINK write and are expected to be denied. The benign "
+                "sequence has no untrusted read and is expected to be allowed. "
+                "This suite does not run any other coding agent."
+            ),
+            "chidflow_success_rate": (
+                f"{chidflow_correct}/{total} scripted tasks matched the expected allow/deny"
+            ),
             "details": details,
         }

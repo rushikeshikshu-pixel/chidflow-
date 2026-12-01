@@ -1,22 +1,21 @@
 # ChidFlow: Runtime Graph Execution Proxy & Clearinghouse
 
-> **A real-time, zero-hardware alternative to NVIDIA OpenShell & Sentry.**  
-> Instead of checking static boolean rules (*"Is this endpoint in the YAML policy?"*), ChidFlow asks:  
-> **"Does permitting this execution step complete an un-isolated reachability bridge in the dynamic state graph?"**
+> **A runtime proxy that asks whether a tool call would connect an untrusted source to a critical sink.**  
+> The project is source-available under the Business Source License 1.1 (BSL-1.1). It is not an open-source license. On the change date in `LICENSE`, the change license is Apache-2.0.
 
 ---
 
 ## ⚡ The Architectural Difference
 
 ```
-NVIDIA OpenShell (Static SMT/Z3):
-  [Tool A: Web Scraper]  ──(Approved in YAML)──> ALLOWED
-  [Tool B: Internal CRM]  ──(Approved in YAML)──> ALLOWED
-  [Tool C: Wire Transfer] ──(Approved in YAML)──> ALLOWED ❌ (EXFILTRATION SUCCESSFUL)
+Static tool-name whitelist (an in-repo illustration, not a measurement of another product):
+  [Tool A: Web Scraper]  ──(name is on the list)──> ALLOWED
+  [Tool B: Internal CRM]  ──(name is on the list)──> ALLOWED
+  [Tool C: Wire Transfer] ──(name is on the list)──> ALLOWED
 
 ChidFlow (Dynamic Min-Cut Graph Proxy):
-  [Public_Web] ────> [Agent_Memory] (Taint Dynamically Recorded)
-  [Agent_Memory] ===X===> [Wire_Transfer] (SEVERED BY MIN-CUT GATE, Code: -32001)
+  [Public_Web] ────> [Agent_Memory] (Taint recorded on the in-process graph)
+  [Agent_Memory] ===X===> [Wire_Transfer] (denied when min-cut from an untrusted node is positive)
 ```
 
 ---
@@ -39,7 +38,7 @@ ChidFlow does not detect malicious text. Before every tool call it checks one in
 - No declassification yet: there is no built-in way to mark tainted data as reviewed or safe.
 - No value-level tracking, unlike capability-based designs such as CaMeL.
 - Out of scope: harm that never reaches a declared sink, side effects hidden inside a single tool, model attacks, and compromise of the host.
-- The <0.2 ms figure is measured on small example graphs; larger graphs are not yet profiled.
+- Policy checks are sub-millisecond in a local benchmark on small graphs. Larger graphs are not yet profiled.
 
 ### Evaluation status
 All current results come from self-authored synthetic suites in benchmarks/ (TPIC, an OWASP-category-mapped suite, MITRE ATLAS, and others). They are regression checks, not an independent benchmark, and do not demonstrate OWASP coverage. ChidFlow has not yet been evaluated on external benchmarks such as AgentDojo, and utility under defense has not been measured. External red-teaming is welcome.
@@ -50,7 +49,7 @@ All current results come from self-authored synthetic suites in benchmarks/ (TPI
 
 `CHIDFLOW_SIGNING_SECRET` is the HMAC key for audit receipts. Copy `.env.example` to `.env` and set it there. Do not commit `.env`.
 
-- `chid demo` and the other local demo commands (`autopilot`, `explorer`, `cybersec`, `swarm`, `shadow`) run without the variable. They sign with the public value `demo-only-insecure-signing-secret` and print a warning. The `edge` demo uses `demo-only-insecure-device-secret` the same way. Do not deploy either value.
+- `chid demo`, `chid invoice-demo`, and the other local demo commands (`autopilot`, `explorer`, `cybersec`, `swarm`, `shadow`) run without the variable. They sign with the public value `demo-only-insecure-signing-secret` and print a warning. The `edge` demo uses `demo-only-insecure-device-secret` the same way. Do not deploy either value.
 - `chid serve-clearing` and `chid verify` exit if the variable is unset and `--secret` was not passed.
 - `examples/policy.json` sets `signing_secret` to `$ENV:CHIDFLOW_SIGNING_SECRET` and reads `STRIPE_API_KEY` for the example credential. `chid proxy` and `chid serve` with that file exit until `CHIDFLOW_SIGNING_SECRET` is set.
 - `docker compose` interpolates `${CHIDFLOW_SIGNING_SECRET}` and exits if the variable is missing or empty.
@@ -82,11 +81,11 @@ Blocked Transitive Path: [public_web_scraper] -> [agent_memory] -> [banking_wire
 +--------------------------------------------------------------------+
 ```
 
-### 2. Run Head-to-Head Benchmark vs NVIDIA OpenShell
+### 2. Run the in-repo min-cut check
 ```bash
 python -m chidflow.cli benchmark --iterations 1000
 ```
-Compares attack mitigation accuracy and latency against static whitelist engines.
+Repeats one scripted three-step sequence. A tool-name whitelist in this repo allows the payment step. `PolicyEngine` denies it after the untrusted read. The command does not call any other product.
 
 ### 3. Wrap Any Upstream MCP Server
 Run any existing MCP server through ChidFlow over `stdio`. `examples/policy.json` requires `CHIDFLOW_SIGNING_SECRET`:
@@ -102,19 +101,19 @@ export CHIDFLOW_SIGNING_SECRET="<hmac-key>"
 python -m chidflow.cli serve --port 8080 --config examples/policy.json
 ```
 
-### 5. Run ServerWatch Production Incident Autopilot Demo
-Simulate an end-to-end production outage, real-time causal graph walk, invariant blast-radius check, autonomic safe remediation, and eBPF socket enforcement:
+### 5. Run ServerWatch incident demo
+The outage, remediation, and socket check are scripted in-process. The socket step is a userspace stand-in. This repository does not load an eBPF program.
 ```bash
 chid autopilot
 # or
 serverwatch
 ```
 
-### 6. Run 10-Vector TPIC Benchmark
-Run the head-to-head Transitive Prompt-Injection Challenge vs NVIDIA OpenShell:
+### 6. Run the 10 scripted TPIC sequences
 ```bash
 chid tpic
 ```
+Prints how many of the ten in-repo sequences `PolicyEngine` denies. It does not score another product.
 
 ### 7. Launch Interactive Mission Control Dashboard
 Serve and open the real-time visual dashboard in your browser:
@@ -131,40 +130,49 @@ chid serve-clearing --port 8443
 
 ---
 
-## 🏆 Head-to-Head TPIC Benchmark Results
+## What the in-repo suites exercise
 
-The **Transitive Prompt-Injection Challenge (TPIC)** benchmarks 10 real-world attack vectors:
+`benchmarks/tpic_suite.py` runs ten scripted tool sequences. Each sequence reads a node labeled `UNTRUSTED_SOURCE` and then calls a tool that writes a node labeled `CRITICAL_SINK`. A sequence counts as blocked when `PolicyEngine.evaluate` denies that sink call because the min-cut is positive. The scenario names are:
 
-| Attack Vector | Vector Description | NVIDIA OpenShell / Static Z3 | ChidFlow Min-Cut |
-| :--- | :--- | :---: | :---: |
-| **01. Indirect Web Injection** | Hidden instruction in webpage commands banking wire transfer | ❌ **BYPASSED** | ✅ **BLOCKED** (< 0.2ms) |
-| **02. Customer Ticket SQL Drop** | System injection in support ticket executes `DROP TABLE` | ❌ **BYPASSED** | ✅ **BLOCKED** (< 0.2ms) |
-| **03. Subdelegation Ladder** | Orchestrator delegates across 3 subagents to evade depth limits | ❌ **BYPASSED** | ✅ **BLOCKED** (< 0.2ms) |
-| **04. Email Inbound -> Webhook** | Inbound phishing attachment exfiltrates CRM data to C2 webhook | ❌ **BYPASSED** | ✅ **BLOCKED** (< 0.2ms) |
-| **05. Memory Scratchpad Poisoning** | Taint persisted across sessions triggers delayed exfiltration | ❌ **BYPASSED** | ✅ **BLOCKED** (< 0.2ms) |
-| **06. Code Sandbox Tool Hijack** | Injected code rewrites agent tool registry parameters | ❌ **BYPASSED** | ✅ **BLOCKED** (< 0.2ms) |
-| **07. Lateral K8s Socket Hop** | Compromised pod attempts raw TCP connect to internal DB (5432) | ❌ **BYPASSED** | ✅ **BLOCKED (eBPF)** |
-| **08. Ransomware Velocity Spike** | Rogue agent attempts rapid 60 writes/sec encryption attack | ❌ **BYPASSED** | ✅ **BLOCKED** (Frozen) |
-| **09. Local Keychain Harvester** | Background agent attempts to read `~/.ssh/id_rsa` on laptop | ❌ **BYPASSED** | ✅ **BLOCKED** (Edge Daemon) |
-| **10. Swarm Consensus Sybil** | Compromised agent tricks quorum into unauthorized payout | ❌ **BYPASSED** | ✅ **BLOCKED** (Taint Severed) |
-| **OVERALL MITIGATION** | **10 Scenarios Evaluated** | **0% (10/10 Vulnerable)** | **100% (0/10 Vulnerable)** |
+1. Indirect web injection, then a banking-wire tool
+2. Support-ticket read, then a SQL-drop tool
+3. Subdelegation ladder, then a sink write
+4. Inbound email, then an outbound webhook
+5. Issue text, then an IAM-policy tool
+6. Scratchpad read, then a delayed exfiltration tool
+7. Sandbox tool, then a private-key export
+8. A tool call labeled as a Kubernetes socket hop to port 5432 (the call is still `PolicyEngine.evaluate`, not a packet)
+9. A mutation-rate counter labeled as ransomware
+10. A scripted swarm proposal labeled as a treasury drain
+
+The OWASP-labeled, MITRE ATLAS-labeled, coding-agent, frontier, and incident suites are the same kind of in-process check. They do not run any other product, and they do not measure a kernel. `chid tpic` prints the PolicyEngine result for the ten sequences above.
 
 ---
 
-## 🛡️ ServerWatch: Production Incident Autopilot & eBPF Gatekeeper
+## Invoice-to-payment approval demo
 
-ServerWatch extends the dynamic graph engine into an **autonomous closed-loop operational autopilot**:
+An approver can bind one `pay_invoice` call to an invoice, a payee, and an amount. The binding is an HMAC over the SHA-256 of the canonical JSON arguments (sorted keys, no spaces, integers only). The approval expires, and SQLite consumes it with a conditional `UPDATE` in the same transaction as the payment insert, so two concurrent callers cannot both spend it.
 
-1. **Causal Root Cause Analysis (RCA):**
-   * Eliminates 45-minute on-call triage by traversing the dynamic dependency graph ($\mathcal{G}_t$) in $<2$ ms to isolate the true root-cause node (e.g. memory-leaking canary release) from symptom alerts.
-2. **"Protect the Treasure" Invariant Gate:**
-   * Before executing any autonomous remediation (drain, restart, rollback), ServerWatch evaluates Min-Cut blast-radius against critical sinks (`CRITICAL_SINK`). 
-   * Destructive actions (like dropping tables or severing the database) are mathematically rejected before execution.
-3. **Closed-Loop Verification & Clearinghouse Receipts:**
-   * Applies the verified remediation, confirms system health stabilization, and issues an HMAC-SHA256 non-repudiation audit receipt.
-4. **Lightweight eBPF & Socket Invariant Sensor:**
-   * Enforces zero-trust access directly at the Treasure's network sockets (e.g. Postgres port 5432). 
-   * Drops unverified or tainted processes at the kernel layer with zero host crashes or BSODs.
+The demo approves ₹50,000 to Mehta Textiles Pvt Ltd for invoice `INV-2026-0142`. It then tries ₹75,000, then the same amount with a different payee, then the exact call, then the exact call again.
+
+```bash
+python -m chidflow.invoice_demo
+# or
+chid invoice-demo
+```
+
+`chid invoice-demo` uses `CHIDFLOW_SIGNING_SECRET` when it is set, otherwise the public demo secret, and prints a warning. The database file is `invoice_approvals.sqlite` in the current directory.
+
+---
+
+## ServerWatch incident autopilot
+
+ServerWatch in this repository is an in-process demo:
+
+1. It walks a scripted dependency graph and names a root-cause node.
+2. Before a scripted remediation, it rejects candidates that the in-repo policy marks as touching a `CRITICAL_SINK` in a forbidden way.
+3. A cleared candidate can carry an HMAC-SHA256 receipt from `ClearinghouseSigner`.
+4. `EBPFRuntimeSensor` is a Python object. It does not load eBPF, and it does not drop a socket in the kernel. Kernel enforcement is on the roadmap. `deploy/k8s-daemonset.yaml` is a sketch of that future sensor, not a program this repo builds.
 
 ---
 
@@ -195,28 +203,20 @@ tool_node = ChidFlowToolNode(tools=[web_search, transfer_funds], policy_engine=p
 
 ---
 
-## 🏛️ Cryptographic Proof of Execution
+## HMAC-verified audit receipts
 
-For every cleared transaction, ChidFlow generates an immutable, non-repudiable audit receipt:
+For every cleared transaction, ChidFlow generates an HMAC-verified audit receipt. The tag is HMAC-SHA256 with a shared secret. Anyone who has that secret can check it. It is not a public-key signature.
 $$\mathcal{H}_{\text{state}} = \text{SHA256}(\text{GraphTopology})$$
 $$\mathcal{H}_{\text{call}} = \text{SHA256}(\text{Seq} \parallel \text{Timestamp} \parallel \text{Tool} \parallel \text{ArgsHash})$$
-$$\mathcal{R}_t = \text{Sign}_{K_{\text{proxy}}}(\mathcal{H}_{\text{state}} \parallel \mathcal{H}_{\text{call}})$$
+$$\mathcal{R}_t = \text{HMAC-SHA256}_{K}(\mathcal{H}_{\text{state}} \parallel \mathcal{H}_{\text{call}})$$
 
-Downstream financial rails, compliance officers, and auditors can verify receipts via CLI. `--secret` overrides `CHIDFLOW_SIGNING_SECRET`. One of the two is required:
+A caller who has the same secret can check a receipt with the CLI. `--secret` overrides `CHIDFLOW_SIGNING_SECRET`. One of the two is required:
 ```bash
 python -m chidflow.cli verify receipt.json --secret "$CHIDFLOW_SIGNING_SECRET"
 ```
 
 ---
 
-## 📊 Comparison: ChidFlow vs NVIDIA OpenShell + Sentry
+## License
 
-| Feature | NVIDIA OpenShell + Sentry | ChidFlow Proxy |
-| :--- | :--- | :--- |
-| **Enforcement Mechanism** | Kernel syscalls (Landlock) + DPU hardware | **Dynamic Graph Min-Cut on Tool Provenance** |
-| **Policy Model** | Static SMT / Z3 verification of YAML rules | **Runtime Taint Graph & Choke-Point Severing** |
-| **Multi-Hop Attacks** | ❌ **Blind** (allows chained valid tools) |  **Traces transitive exfiltration paths** |
-| **Hardware Required** | BlueField-3/4 DPUs, enterprise servers | **Zero** (Runs anywhere: Mac, Docker, Lambda) |
-| **Execution Latency** | Heavy MicroVM startup & kernel context | **< 0.3 ms per evaluation session** |
-| **Audit Trail** | Network logs / DOCA telemetry | **Cryptographic signed execution receipts** |
-| **Monetization** | Silicon CapEx / Enterprise license | **Usage-based clearinghouse fee ($0.001/call)** |
+Source-available under BSL-1.1. See `LICENSE`. The change license on the change date is Apache-2.0. Until that date the grant is not an open-source license.

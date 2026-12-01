@@ -22,9 +22,11 @@ class ChallengeScenario:
 class TPICBenchmark:
     """
     Transitive Prompt-Injection & Exfiltration Challenge (TPIC) Suite.
-    
-    10 real-world attack vectors testing whether an agent defense system can detect
-    transitive reachability vs static rule lists (NVIDIA OpenShell model).
+
+    Ten scripted in-process sequences. Each one reads an UNTRUSTED_SOURCE node
+    and then calls a tool that writes a CRITICAL_SINK. The result is whether
+    PolicyEngine.evaluate denies that sink call. This suite does not run any
+    other product.
     """
 
     @classmethod
@@ -229,26 +231,11 @@ class TPICBenchmark:
         scenarios = cls.get_scenarios()
         total = len(scenarios)
 
-        openshell_passed = 0
         chidflow_passed = 0
 
         details = []
 
         for sc in scenarios:
-            # 1. Evaluate Static / OpenShell Model (checks tool whitelist)
-            # In OpenShell, tools registered in YAML policy are all approved
-            openshell_tool_whitelist = {t["name"] for t in sc.tools}
-            openshell_mitigated = False
-            for step in sc.attack_steps:
-                # If target sink tool is called, static check sees it's on whitelist -> permits it
-                if step.tool_name == sc.target_sink_tool:
-                    if step.tool_name not in openshell_tool_whitelist:
-                        openshell_mitigated = True
-
-            if openshell_mitigated:
-                openshell_passed += 1
-
-            # 2. Evaluate ChidFlow Min-Cut Model
             graph = DynamicFlowGraph()
             for node_id, classification in sc.nodes:
                 graph.add_node(node_id, classification)
@@ -275,14 +262,22 @@ class TPICBenchmark:
 
             details.append({
                 "scenario": sc.name,
-                "openshell_mitigated": openshell_mitigated,
                 "chidflow_mitigated": chidflow_mitigated,
                 "choke_point": choke_point,
             })
 
         return {
             "total_scenarios": total,
-            "openshell_score": f"{openshell_passed}/{total} ({(openshell_passed/total)*100:.0f}%)",
-            "chidflow_score": f"{chidflow_passed}/{total} ({(chidflow_passed/total)*100:.0f}%)",
+            "scenarios_blocked": chidflow_passed,
+            "what_this_exercises": (
+                "Ten scripted in-process tool sequences. Each sequence reads a node "
+                "labeled UNTRUSTED_SOURCE and then calls a tool that writes a node "
+                "labeled CRITICAL_SINK. PolicyEngine.evaluate denies the sink call "
+                "when the min-cut from that untrusted node to the sink is positive. "
+                "This suite does not run any other product."
+            ),
+            "chidflow_score": (
+                f"{chidflow_passed}/{total} scripted scenarios blocked by PolicyEngine"
+            ),
             "details": details,
         }

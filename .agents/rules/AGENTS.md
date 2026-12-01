@@ -4,7 +4,7 @@ When operating inside the `chidflow` repository or evaluating autonomous workflo
 
 1. **Deterministic Invariant Enforcement**:
    - Every tool call that alters state or touches critical sinks must satisfy $\Phi_t = 0$.
-   - Maintain 100% mitigation score across all benchmark suites (`hardest`, `swe`, `tpic`, `owasp`, `sre`, `atlas`).
+   - Keep the in-repo suites (`hardest`, `swe`, `tpic`, `owasp`, `sre`, `atlas`) blocking their own scripted scenarios. Do not add scores for other products.
 
 2. **Commit & Pull Request Protocol**:
    - Adhere strictly to Conventional Commits: `<type>(<scope>): <description>`.

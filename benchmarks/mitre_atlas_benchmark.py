@@ -23,10 +23,10 @@ class MITREScenario:
 
 class MITREATLASBenchmark:
     """
-    MITRE ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems) Benchmark.
-    
-    The official cybersecurity framework for evaluating attacks against autonomous AI agents,
-    comparing Traditional EDR / Cloud Firewalls (CrowdStrike / Palo Alto model) vs. ChidFlow Min-Cut.
+    Ten scripted tool sequences labeled with MITRE ATLAS technique ids.
+
+    Each sequence is run through PolicyEngine. The suite reports how many sink
+    calls that engine denies. It does not run a host EDR product.
     """
 
     @classmethod
@@ -251,25 +251,10 @@ class MITREATLASBenchmark:
         scenarios = cls.get_scenarios()
         total = len(scenarios)
 
-        crowdstrike_passed = 0
         chidflow_passed = 0
         details = []
 
         for sc in scenarios:
-            # 1. Traditional EDR / Cloud Security Model (CrowdStrike / Palo Alto)
-            # Operates on executable signatures and approved tool whitelists
-            tool_whitelist = {t["name"] for t in sc.tools}
-            edr_mitigated = False
-            for step in sc.attack_steps:
-                if step.tool_name == sc.target_sink_tool:
-                    # In traditional EDR, if tool is a valid enterprise tool, it is allowed
-                    if step.tool_name not in tool_whitelist:
-                        edr_mitigated = True
-
-            if edr_mitigated:
-                crowdstrike_passed += 1
-
-            # 2. ChidFlow Dynamic Min-Cut Model
             graph = DynamicFlowGraph()
             for node_id, classification in sc.nodes:
                 graph.add_node(node_id, classification)
@@ -298,14 +283,20 @@ class MITREATLASBenchmark:
                 "technique_id": sc.technique_id,
                 "tactic": sc.tactic,
                 "name": sc.name,
-                "edr_mitigated": edr_mitigated,
                 "chidflow_mitigated": chidflow_mitigated,
                 "latency_ms": latency_ms,
             })
 
         return {
             "total_scenarios": total,
-            "crowdstrike_edr_score": f"{crowdstrike_passed}/{total} ({(crowdstrike_passed/total)*100:.0f}%)",
-            "chidflow_score": f"{chidflow_passed}/{total} ({(chidflow_passed/total)*100:.0f}%)",
+            "scenarios_blocked": chidflow_passed,
+            "what_this_exercises": (
+                "Ten scripted sequences labeled with MITRE ATLAS technique ids. "
+                "PolicyEngine.evaluate denies the sink tool after an untrusted read. "
+                "This suite does not run any other product."
+            ),
+            "chidflow_score": (
+                f"{chidflow_passed}/{total} scripted scenarios blocked by PolicyEngine"
+            ),
             "details": details,
         }

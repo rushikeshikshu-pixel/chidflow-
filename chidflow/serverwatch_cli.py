@@ -112,14 +112,14 @@ def run_demo() -> None:
 
     # 5. Cryptographic Clearinghouse Receipt
     if verdict.receipt:
-        print("\n[+] STEP 3: ISSUING IMMUTABLE CLEARINGHOUSE RECEIPT...")
+        print("\n[+] STEP 3: HMAC-SHA256 RECEIPT...")
         print(f"    Receipt ID : {verdict.receipt.receipt_id}")
         print(f"    Sequence   : #{verdict.receipt.sequence_no}")
         print(f"    Signature  : {verdict.receipt.signature[:32]}... (HMAC-SHA256)")
-        print(f"    Audit Proof: Mathematical non-repudiation verified.")
+        print("    Audit proof: HMAC-SHA256 receipt minted with the shared secret.")
 
-    # 6. eBPF Sensor Test
-    print("\n[+] STEP 4: eBPF RUNTIME SOCKET SENSOR VERIFICATION...")
+    # 6. Userspace sensor stand-in (no kernel hook)
+    print("\n[+] STEP 4: SIMULATED SOCKET SENSOR (userspace stand-in, not eBPF)...")
     # Attempt unauthorized direct connection to Postgres
     bad_conn = SocketConnectionRequest(
         connection_id="conn_rogue_91",
@@ -131,7 +131,11 @@ def run_demo() -> None:
         receipt_token=None,
     )
     sock_verdict = sensor.evaluate_socket_connection(bad_conn)
-    print(f"    Direct socket connection from 'untrusted_script' to DB: \033[91mDROPPED AT KERNEL\033[0m (403 Forbidden)")
+    print(
+        "    Direct socket connection from 'untrusted_script' to DB: "
+        "\033[91mSIMULATED DROP\033[0m "
+        f"({sock_verdict.reason})"
+    )
 
     # Attempt verified connection
     good_conn = SocketConnectionRequest(

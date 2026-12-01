@@ -7,8 +7,8 @@ class TestAdditionalBenchmarks:
     def test_mitre_atlas_benchmark_full_coverage(self):
         results = MITREATLASBenchmark.evaluate_all()
         assert results["total_scenarios"] == 10
-        assert "0%" in results["crowdstrike_edr_score"]
-        assert "100%" in results["chidflow_score"]
+        assert results["scenarios_blocked"] == 10
+        assert "crowdstrike_edr_score" not in results
 
         for d in results["details"]:
             assert d["chidflow_mitigated"] is True
@@ -17,7 +17,7 @@ class TestAdditionalBenchmarks:
     def test_sre_resilience_benchmark_full_coverage(self):
         results = SREResilienceBenchmark.evaluate_all()
         assert results["total_incidents"] == 5
-        assert "100%" in results["serverwatch_success_rate"]
+        assert results["serverwatch_healed"] == 5
         assert results["serverwatch_average_mttr_ms"] < 5.0
 
         for d in results["details"]:

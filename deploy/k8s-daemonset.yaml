@@ -1,3 +1,6 @@
+# Roadmap sketch only. This repository does not build or ship a BPF program,
+# and the image below is not published from this tree. Applying this manifest
+# does not install kernel enforcement.
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:

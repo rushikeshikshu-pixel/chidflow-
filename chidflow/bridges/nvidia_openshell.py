@@ -13,11 +13,10 @@ logger = logging.getLogger("chidflow.bridges.openshell")
 
 class OpenShellSupervisorBridge:
     """
-    NVIDIA OpenShell Supervisor Interception Bridge.
-    
-    Allows ChidFlow to sit inside or alongside NVIDIA OpenShell's Supervisor proxy.
-    While OpenShell manages container jailing and raw network egress, ChidFlow provides
-    the missing Dynamic Information Flow Graph (DIFG) semantic intelligence.
+    In-repo adapter that runs PolicyEngine on a supervisor-shaped tool request.
+
+    The class name is historical. This method does not connect to NVIDIA OpenShell,
+    a DPU, or Landlock. It calls the local policy engine and returns that verdict.
     """
 
     def __init__(
@@ -38,12 +37,12 @@ class OpenShellSupervisorBridge:
         payload: Dict[str, Any],
     ) -> Tuple[bool, Dict[str, Any]]:
         """
-        Intercepts an outbound request from OpenShell's supervisor.
-        
+        Apply the local policy engine to one tool payload.
+
         Args:
-            sandbox_id: ID of the microVM or Landlock container.
-            http_method: POST, GET, etc.
-            destination_url: Upstream API endpoint.
+            sandbox_id: Caller label stored as the graph node id.
+            http_method: Unused by the policy check.
+            destination_url: Fallback tool name when the payload has none.
             payload: Parsed JSON payload or MCP tool call.
 
         Returns:
@@ -53,7 +52,7 @@ class OpenShellSupervisorBridge:
         tool_name = payload.get("tool") or payload.get("name") or destination_url
         raw_args = payload.get("arguments") or payload.get("params") or {}
 
-        # Synthesize tool call request from OpenShell envelope
+        # Tool call shaped like a supervisor envelope. Evaluated locally.
         request = ToolCallRequest(
             rpc_id=payload.get("id", sandbox_id),
             tool_name=tool_name,
@@ -66,8 +65,7 @@ class OpenShellSupervisorBridge:
 
         if not verdict.allowed:
             logger.warning(
-                f"[OPENSHELL ENFORCEMENT SEVERED] Sandbox {sandbox_id} tried calling {tool_name} "
-                f"causing reachability violation: {verdict.violation_reason}"
+                f"[POLICY DENIED] caller {sandbox_id} tool {tool_name}: {verdict.violation_reason}"
             )
             return False, {
                 "error": "CHIDFLOW_MIN_CUT_POLICY_VIOLATION",
