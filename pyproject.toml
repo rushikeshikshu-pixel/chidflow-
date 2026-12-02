@@ -20,6 +20,15 @@ chidflow = "chidflow.cli:main"
 chid = "chidflow.cli:main"
 serverwatch = "chidflow.serverwatch_cli:run_demo"
 
+[project.optional-dependencies]
+fastapi = [
+    "fastapi>=0.110",
+    "httpx>=0.27",
+    # Current Starlette uses httpx2 for TestClient when it is installed.
+    # httpx2 requires Python 3.11; httpx covers 3.9 and 3.10.
+    "httpx2>=2; python_version >= '3.11'",
+]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["chidflow*"]
