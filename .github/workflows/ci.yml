@@ -17,7 +17,13 @@ jobs:
       - name: Install
         run: pip install -e . pytest
 
-      - name: Tests
+      - name: Tests without FastAPI extra
+        run: python -m pytest -q
+
+      - name: Install FastAPI extra
+        run: pip install -e '.[fastapi]'
+
+      - name: Tests with FastAPI extra
         run: python -m pytest -q
 
       - name: Install gitleaks

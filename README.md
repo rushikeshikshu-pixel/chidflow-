@@ -203,6 +203,62 @@ tool_node = ChidFlowToolNode(tools=[web_search, transfer_funds], policy_engine=p
 
 ---
 
+## FastAPI tool guard
+
+FastAPI is an optional extra. The core package does not depend on it, and `import chidflow` does not import FastAPI.
+
+```bash
+pip install -e '.[fastapi]'
+python examples/fastapi_agent_guard.py
+```
+
+The example talks to the app through FastAPI's `TestClient`. It does not open a port and it does not need an API key.
+
+A route is checked only when you declare it. Pass `reads_from` / `writes_to` to the decorator or the dependency, and add every sink node to the graph first. `PolicyEngine` does not create a sink you did not add, and a route that never uses the guard is not checked. `mark_untrusted` records that a webhook, email, or document body entered this session: it adds an `UNTRUSTED_SOURCE` node (or reuses one) and a taint edge into the caller node (`agent_memory` by default). The body itself is not stored.
+
+A denied call responds with **HTTP 403**. When the guard is constructed with the FastAPI app (or after `install(app)`), the body is the same JSON-RPC object `PolicyEngine` already returns. `error.code` is `-32001`. `error.message` names the untrusted-source path to the sink, such as `inbound_email -> agent_memory -> payment_rail`.
+
+```python
+from fastapi import FastAPI
+from chidflow.graph import DynamicFlowGraph
+from chidflow.integrations.fastapi import FastAPIGuard
+from chidflow.models import SecurityClassification
+from chidflow.policy import PolicyEngine
+
+graph = DynamicFlowGraph()
+graph.add_node("payment_rail", SecurityClassification.CRITICAL_SINK, "Payment sink")
+policy = PolicyEngine(graph)
+app = FastAPI()
+guard = FastAPIGuard(policy, app=app)
+
+@app.post("/tools/pay_invoice")
+@guard.tool(writes_to=["payment_rail"])
+def pay_invoice(payload: dict) -> dict:
+    return {"status": "paid", "amount": payload["amount"], "payee": payload["payee"]}
+
+@app.post("/webhooks/email")
+def ingest_email(payload: dict) -> dict:
+    guard.mark_untrusted("inbound_email", content=payload.get("body"))
+    return {"ingested": True}
+```
+
+The same declaration works as a dependency. Use the decorator or the dependency on a route, not both.
+
+```python
+from fastapi import Depends
+
+@app.post("/tools/pay_invoice")
+def pay_invoice(
+    payload: dict,
+    _: None = Depends(guard.dependency("pay_invoice", writes_to=["payment_rail"])),
+) -> dict:
+    return {"status": "paid", "amount": payload["amount"], "payee": payload["payee"]}
+```
+
+GitHub Actions runs the suite once before this extra is installed (the FastAPI tests skip) and once after it is installed.
+
+---
+
 ## HMAC-verified audit receipts
 
 For every cleared transaction, ChidFlow generates an HMAC-verified audit receipt. The tag is HMAC-SHA256 with a shared secret. Anyone who has that secret can check it. It is not a public-key signature.
