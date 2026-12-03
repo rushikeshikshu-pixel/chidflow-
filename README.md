@@ -203,6 +203,47 @@ tool_node = ChidFlowToolNode(tools=[web_search, transfer_funds], policy_engine=p
 
 ---
 
+## Optional open-weight model client
+
+ChidFlow calls a model only if you use `chidflow.integrations.llm_providers`. The `openai` package is an optional extra and is imported only when a client is built.
+
+```bash
+pip install "chidflow[llm]"
+```
+
+`CHIDFLOW_LLM_PROVIDER` selects a preset. `CHIDFLOW_LLM_BASE_URL`, `CHIDFLOW_LLM_MODEL`, and `CHIDFLOW_LLM_API_KEY` override it. `CHIDFLOW_LLM_API_KEY` wins over the preset's own key variable. Keys are read only from the environment.
+
+`examples/open_weight_llm.py` sends one chat completion after `PolicyEngine` clears it. If the key is missing, the extra is not installed, or the server cannot be reached, the script prints a message and exits 0. A cleared call can include an HMAC-SHA256 receipt. That tag uses a shared secret. It is not non-repudiation.
+
+**Ollama (local).** Default when `CHIDFLOW_LLM_PROVIDER` is unset. Base URL `http://localhost:11434/v1`. No API key. Default model `qwen2.5-coder:7b`, a small model for a CPU-only machine with 16 GB of RAM.
+
+```bash
+ollama pull qwen2.5-coder:7b
+CHIDFLOW_LLM_PROVIDER=ollama python examples/open_weight_llm.py
+```
+
+On PowerShell: `$env:CHIDFLOW_LLM_PROVIDER="ollama"; python examples/open_weight_llm.py`
+
+**vLLM (self-hosted).** Default base URL `http://localhost:8000/v1`. Set `CHIDFLOW_LLM_MODEL` to the id that server is serving. Set `CHIDFLOW_LLM_BASE_URL` when the server is on another URL.
+
+```bash
+CHIDFLOW_LLM_PROVIDER=vllm \
+  CHIDFLOW_LLM_BASE_URL=http://localhost:8000/v1 \
+  CHIDFLOW_LLM_MODEL=your-model-id \
+  python examples/open_weight_llm.py
+```
+
+**OpenRouter (hosted).** Base URL `https://openrouter.ai/api/v1`. The key is read from `OPENROUTER_API_KEY`. Default model id `amazon/ergo-1.0` (override with `CHIDFLOW_LLM_MODEL`).
+
+```bash
+export OPENROUTER_API_KEY="<openrouter-key>"
+CHIDFLOW_LLM_PROVIDER=openrouter python examples/open_weight_llm.py
+```
+
+Each model is under its own license. ChidFlow's BSL-1.1 does not license the weights. Amazon Ergo is under the Amazon Ergo Open-Weights License (open weights, not open source). Qwen models are under the Qwen license. Ergo's smallest published weights are 626 GB, so that model needs a multi-GPU server, not a laptop. Tool calling through OpenRouter has been reported unreliable at launch; test a tool-calling loop before you depend on it. The example sends one plain completion and does not send tool calls.
+
+---
+
 ## HMAC-verified audit receipts
 
 For every cleared transaction, ChidFlow generates an HMAC-verified audit receipt. The tag is HMAC-SHA256 with a shared secret. Anyone who has that secret can check it. It is not a public-key signature.
